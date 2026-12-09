@@ -1,0 +1,13 @@
+.env
+**/.env
+*.db
+notifications.log
+**/notifications.log
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+seed.json
+**/seed.json
+.vercel/

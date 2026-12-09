@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SeatDesk · Intercity Bus Booking &amp; Corridor Desk</title>
+  <link rel="icon" href="assets/icons/seatdesk-logo.svg" type="image/svg+xml">
+  <script src="js/theme-init.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="navbar" aria-label="Primary Navigation">
+      <div class="brand-group">
+        <a href="#home-hero" class="brand-logo">
+          <span class="brand-mark" aria-hidden="true">SD</span>
+          <span>SeatDesk</span>
+        </a>
+        <div class="role-switcher" role="group" aria-label="Switch Workspace Role">
+          <button type="button" class="role-pill active" data-role-view="passenger" data-i18n="role.passenger">Passenger</button>
+          <button type="button" class="role-pill" data-role-view="operator" data-i18n="role.operator">Operator Desk</button>
+          <button type="button" class="role-pill" data-role-view="conductor" data-i18n="role.conductor">Conductor</button>
+        </div>
+      </div>
+
+      <div id="main-nav-links" class="nav-links">
+        <a href="#home-hero" class="nav-link active" data-i18n="nav.home">Home</a>
+        <a href="#search-results-section" class="nav-link" data-i18n="nav.search">Search Buses</a>
+        <a href="#my-bookings-section" class="nav-link" data-i18n="nav.bookings">My Bookings</a>
+        <a href="#help-section" class="nav-link" data-i18n="nav.help">Help</a>
+      </div>
+
+      <div class="nav-actions">
+        <button type="button" id="lang-toggle" class="btn btn-ghost" aria-pressed="false">हिं / EN</button>
+        <button type="button" id="theme-toggle" class="btn btn-ghost" aria-pressed="false">Dark Mode</button>
+        <span id="nav-user-badge" class="session-pill hidden"></span>
+        <button type="button" id="nav-login-btn" class="btn btn-secondary" data-i18n="nav.login">Login</button>
+        <button type="button" id="nav-signup-btn" class="btn btn-primary" data-i18n="nav.signup">Sign Up</button>
+        <button type="button" id="nav-logout-btn" class="btn btn-coral hidden" data-i18n="nav.logout">Log Out</button>
+        <button type="button" id="mobile-nav-toggle" class="btn btn-ghost mobile-menu-btn" aria-expanded="false" aria-controls="main-nav-links">Menu</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== PASSENGER VIEW ==================== -->
+  <main id="view-passenger">
+    <section id="home-hero" class="hero-section">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="hero-badge" data-i18n="hero.badge">Intercity Corridor Desk · Verified Synthetic Dataset</span>
+          <h1 data-i18n="hero.title">Your Journey Begins With The Right Seat.</h1>
+          <p data-i18n="hero.subtitle">Discover comfortable journeys, compare buses and reserve your seat with confidence.</p>
+
+          <div class="search-panel">
+            <form id="search-form" novalidate>
+              <div class="search-form-grid">
+                <div class="field-group">
+                  <label for="origin" data-i18n="search.origin">From</label>
+                  <input id="origin" name="origin" type="text" class="field-input" placeholder="e.g. Pune">
+                </div>
+                <div class="field-group">
+                  <label for="destination" data-i18n="search.destination">To</label>
+                  <input id="destination" name="destination" type="text" class="field-input" placeholder="e.g. Goa">
+                </div>
+                <div class="field-group">
+                  <label for="max-fare" data-i18n="search.maxFare">Max Fare (INR)</label>
+                  <input id="max-fare" name="max_fare" type="text" class="field-input" placeholder="e.g. 600">
+                </div>
+                <div class="field-group">
+                  <label for="journey-date" data-i18n="search.date">Journey Date</label>
+                  <input id="journey-date" type="date" class="field-input" value="2026-12-01">
+                </div>
+              </div>
+              <div class="search-actions">
+                <button type="submit" id="search-submit-btn" class="btn btn-primary" data-i18n="search.submit">Search Buses</button>
+                <button type="button" id="search-reset-btn" class="btn btn-secondary" data-i18n="search.clear">Clear</button>
+                <div class="quick-chips">
+                  <button type="button" class="chip-btn" data-preset-origin="Pune" data-preset-destination="Goa" data-preset-fare="">Pune → Goa</button>
+                  <button type="button" class="chip-btn" data-preset-origin="Bengaluru" data-preset-destination="Chennai" data-preset-fare="">Bengaluru → Chennai</button>
+                  <button type="button" class="chip-btn" data-preset-origin="" data-preset-destination="" data-preset-fare="600">Under INR 600</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <aside class="auth-card" aria-label="Account Access">
+          <div class="auth-tabs" role="tablist">
+            <button type="button" class="auth-tab active" data-auth-tab="login" data-i18n="auth.tabLogin">Sign In</button>
+            <button type="button" class="auth-tab" data-auth-tab="signup" data-i18n="auth.tabSignup">Sign Up</button>
+            <button type="button" class="auth-tab" data-auth-tab="phone" data-i18n="auth.tabPhone">Phone OTP</button>
+            <button type="button" class="auth-tab" data-auth-tab="social" data-i18n="auth.tabSocial">Social</button>
+          </div>
+
+          <div class="auth-tab-panel" data-auth-panel="login">
+            <form id="login-form" class="auth-form-stack">
+              <div class="field-group">
+                <label for="email" data-i18n="auth.email">Email Address</label>
+                <input id="email" name="email" type="email" class="field-input" placeholder="diya@mail.test" required>
+              </div>
+              <div class="field-group">
+                <label for="password" data-i18n="auth.password">Password</label>
+                <input id="password" name="password" type="password" class="field-input" placeholder="••••••••" required>
+              </div>
+              <button type="submit" class="btn btn-primary" data-i18n="auth.loginBtn">Sign In to SeatDesk</button>
+              <p class="provider-note">Demo accounts: aarav@mail.test, diya@mail.test, ops.manager@seatdesk.test, conductor.one@seatdesk.test (Password: SeatDesk@2026)</p>
+            </form>
+          </div>
+
+          <div class="auth-tab-panel hidden" data-auth-panel="signup">
+            <form id="register-form" class="auth-form-stack">
+              <div class="field-group">
+                <label for="reg-full-name" data-i18n="auth.fullName">Full Name</label>
+                <input id="reg-full-name" type="text" class="field-input" placeholder="New Traveller" required>
+              </div>
+              <div class="field-group">
+                <label for="reg-email" data-i18n="auth.email">Email Address</label>
+                <input id="reg-email" type="email" class="field-input" placeholder="traveller@mail.test" required>
+              </div>
+              <div class="field-group">
+                <label for="reg-password" data-i18n="auth.password">Password</label>
+                <input id="reg-password" type="password" class="field-input" placeholder="Min 8 characters" required>
+              </div>
+              <button type="submit" class="btn btn-primary" data-i18n="auth.signupBtn">Create Passenger Account</button>
+              <p id="register-feedback" class="provider-note">New registrations receive the passenger role automatically.</p>
+            </form>
+          </div>
+
+          <div class="auth-tab-panel hidden" data-auth-panel="phone">
+            <form id="phone-otp-form" class="auth-form-stack">
+              <div class="field-group">
+                <label for="phone-number">Mobile Number (OTP)</label>
+                <div class="phone-row">
+                  <select id="phone-country-code" class="field-input" aria-label="Country code">
+                    <option value="+91">+91 IN</option>
+                    <option value="+1">+1 US</option>
+                    <option value="+44">+44 UK</option>
+                  </select>
+                  <input id="phone-number" type="tel" class="field-input" placeholder="9876543210">
+                </div>
+              </div>
+              <button type="submit" class="btn btn-secondary">Request Firebase OTP</button>
+              <p id="phone-provider-status" class="provider-note">Checking Firebase Phone Auth status...</p>
+            </form>
+          </div>
+
+          <div class="auth-tab-panel hidden" data-auth-panel="social">
+            <div class="auth-form-stack">
+              <button type="button" id="google-signin-btn" class="btn btn-secondary">Continue with Google</button>
+              <button type="button" id="apple-signin-btn" class="btn btn-secondary">Continue with Apple</button>
+              <p id="firebase-provider-status" class="provider-note">Checking Firebase provider status...</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="search-results-section" class="section-block reveal-section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="results.title">Available Intercity Buses</h2>
+            <p class="section-subtitle" data-i18n="results.subtitle">Upcoming trips departing on or after desk clock 2026-12-01 09:00</p>
+          </div>
+          <span class="badge badge-demo">Fictional Corridor Schedule</span>
+        </div>
+
+        <p id="message" class="status-banner" role="status" aria-live="polite">Loading upcoming trips...</p>
+        <div id="trip-list"></div>
+      </div>
+    </section>
+
+    <section id="my-bookings-section" class="section-block reveal-section">
+      <div class="container assistant-grid">
+        <div class="panel-card">
+          <h2 data-i18n="ai.title">AI Trip &amp; Policy Assistant</h2>
+          <p class="section-subtitle" data-i18n="ai.subtitle">Ask in plain English or search passenger travel advisories.</p>
+
+          <form id="ai-search-form" class="inline-form">
+            <input id="ai-query-input" type="text" class="field-input" placeholder="Try: Pune to Goa under 800">
+            <button type="submit" class="btn btn-primary">AI Find</button>
+          </form>
+          <div id="ai-search-results" class="mini-list"></div>
+
+          <form id="advisory-search-form" class="inline-form">
+            <input id="advisory-query-input" type="text" class="field-input" placeholder="Policy search: refund for cancelling a ticket">
+            <button type="submit" class="btn btn-secondary">Ask Policy</button>
+          </form>
+          <div id="advisory-results" class="mini-list"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="section-header">
+            <div>
+              <h2 data-i18n="bookings.title">My Bookings &amp; Payments</h2>
+              <p id="my-bookings-note" class="section-subtitle" data-i18n="bookings.subtitle">Pay held reservations (dummy simulation) or cancel with corridor refund rules.</p>
+            </div>
+            <span class="badge badge-held">Dummy Payment Only</span>
+          </div>
+          <div id="my-bookings-list" class="mini-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block reveal-section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="routes.title">Popular Intercity Corridors</h2>
+            <p class="section-subtitle">Click a corridor to filter upcoming trips immediately.</p>
+          </div>
+        </div>
+        <div class="card-grid-4">
+          <button type="button" class="feature-card" data-preset-origin="Bengaluru" data-preset-destination="Chennai" data-preset-fare="">
+            <span class="badge badge-demo">Sample Corridor</span>
+            <h3>Bengaluru ↔ Chennai</h3>
+            <p>346 km corridor served by Coastline Express and Highway Kings.</p>
+          </button>
+          <button type="button" class="feature-card" data-preset-origin="Bengaluru" data-preset-destination="Hyderabad" data-preset-fare="">
+            <span class="badge badge-demo">Sample Corridor</span>
+            <h3>Bengaluru ↔ Hyderabad</h3>
+            <p>570 km overnight sleeper &amp; seater departures.</p>
+          </button>
+          <button type="button" class="feature-card" data-preset-origin="Pune" data-preset-destination="Goa" data-preset-fare="">
+            <span class="badge badge-demo">Sample Corridor</span>
+            <h3>Pune ↔ Goa</h3>
+            <p>450 km coastal highway journeys with AC &amp; Non-AC coaches.</p>
+          </button>
+          <button type="button" class="feature-card" data-preset-origin="Mumbai" data-preset-destination="Goa" data-preset-fare="">
+            <span class="badge badge-demo">Sample Corridor</span>
+            <h3>Mumbai ↔ Goa</h3>
+            <p>590 km scenic corridor with midpoint rest stops.</p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block reveal-section">
+      <div class="container card-grid-3">
+        <article class="feature-card">
+          <span class="step-badge">1</span>
+          <h3 data-i18n="why.title">Why Choose SeatDesk</h3>
+          <p>Server-verified seat inventory prevents double booking while unpaid holds can be cleared quickly.</p>
+        </article>
+        <article class="feature-card">
+          <span class="step-badge">2</span>
+          <h3 data-i18n="how.title">How Booking Works</h3>
+          <p>Search trips, hold seats instantly, complete dummy payment simulation, and receive boarding verification.</p>
+        </article>
+        <article class="feature-card">
+          <span class="step-badge">3</span>
+          <h3 data-i18n="benefits.title">Passenger Benefits</h3>
+          <p>Transparent time-tiered cancellation refunds (90% ≥24h, 50% 12–24h) and instant policy search.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== OPERATOR DASHBOARD VIEW ==================== -->
+  <section id="view-operator" class="hidden" aria-label="Operator Admin Dashboard">
+    <div id="operator-shell" class="dashboard-shell">
+      <aside class="operator-sidebar" aria-label="Operator Navigation">
+        <div class="sidebar-top">
+          <span class="brand-logo"><span class="brand-mark">SD</span><span class="sidebar-label">SeatDesk Ops</span></span>
+          <button type="button" id="sidebar-collapse-btn" class="btn btn-ghost icon-btn" aria-label="Toggle Sidebar">⇄</button>
+        </div>
+
+        <button type="button" class="sidebar-item active" data-op-section="op-overview-sec"><span>■</span><span class="sidebar-label">Dashboard</span></button>
+        <button type="button" class="sidebar-item" data-op-section="op-bookings-sec"><span>▤</span><span class="sidebar-label">Bookings</span></button>
+        <button type="button" class="sidebar-item" data-op-section="op-schedule-sec"><span>◷</span><span class="sidebar-label">Schedule</span></button>
+        <button type="button" class="sidebar-item" data-op-section="op-fleet-sec"><span>⛟</span><span class="sidebar-label">Bus Management</span></button>
+        <button type="button" class="sidebar-item" data-op-section="op-customers-sec"><span>☺</span><span class="sidebar-label">Customer Management</span></button>
+        <button type="button" class="sidebar-item" data-op-section="op-overview-sec"><span>◔</span><span class="sidebar-label">Reports</span></button>
+
+        <div class="sidebar-spacer">
+          <button type="button" class="sidebar-item" data-op-section="help-section"><span>⚙</span><span class="sidebar-label">Settings</span></button>
+          <button type="button" class="sidebar-item" data-op-section="help-section"><span>?</span><span class="sidebar-label">Help &amp; Support</span></button>
+          <button type="button" id="operator-logout-btn" class="sidebar-item"><span>⏻</span><span class="sidebar-label">Log Out</span></button>
+        </div>
+      </aside>
+
+      <div class="operator-main">
+        <div id="op-overview-sec" class="operator-topbar">
+          <div>
+            <h2 data-i18n="op.title">Operations Command Center</h2>
+            <p id="operator-greeting" class="section-subtitle">Operations Desk · Demo Preview</p>
+          </div>
+          <div class="topbar-tools">
+            <input id="operator-search-input" type="search" class="field-input" placeholder="Filter bookings by passenger or route...">
+            <button type="button" id="release-stale-holds-btn" class="btn btn-coral" data-i18n="op.releaseHolds">Release Stale Holds (&gt;15m)</button>
+            <button type="button" id="add-trip-placeholder-btn" class="btn btn-secondary">+ Add Bus / Trip</button>
+          </div>
+        </div>
+
+        <p id="operator-status-message" class="status-banner" role="status">Switch to an operator account (ops.manager@seatdesk.test) to manage live operations.</p>
+
+        <div class="kpi-grid">
+          <article class="kpi-card kpi-purple">
+            <span class="kpi-label" data-i18n="op.kpiRevenue">Total Earnings</span>
+            <strong id="kpi-revenue-value" class="kpi-value">Demo: INR 1,82,705</strong>
+            <span id="kpi-revenue-meta" class="kpi-meta">Net ledger (charges minus refunds)</span>
+          </article>
+          <article class="kpi-card kpi-coral">
+            <span class="kpi-label" data-i18n="op.kpiBookings">Active &amp; Total Bookings</span>
+            <strong id="kpi-bookings-value" class="kpi-value">Demo: 110</strong>
+            <span id="kpi-bookings-meta" class="kpi-meta">Breakdown across booking statuses</span>
+          </article>
+          <article class="kpi-card kpi-blue">
+            <span class="kpi-label" data-i18n="op.kpiDepartures">Successful Departures</span>
+            <strong id="kpi-departures-value" class="kpi-value">Demo: 16</strong>
+            <span id="kpi-departures-meta" class="kpi-meta">Completed journeys &amp; busiest route</span>
+          </article>
+        </div>
+
+        <div id="op-fleet-sec" class="operator-split">
+          <div class="panel-card">
+            <div class="section-header">
+              <div>
+                <h3>Bus Management</h3>
+                <span id="fleet-data-badge" class="badge badge-demo">Public Schedule (API)</span>
+              </div>
+              <div class="role-switcher">
+                <button type="button" id="bus-view-list-btn" class="role-pill active">List</button>
+                <button type="button" id="bus-view-map-btn" class="role-pill">Map</button>
+              </div>
+            </div>
+
+            <div id="operator-bus-list-panel" class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Bus ID</th>
+                    <th>Operator</th>
+                    <th>Route</th>
+                    <th>Coach</th>
+                    <th>Departure</th>
+                    <th>Seats</th>
+                  </tr>
+                </thead>
+                <tbody id="operator-fleet-tbody"></tbody>
+              </table>
+            </div>
+
+            <div id="operator-bus-map-panel" class="map-placeholder hidden">
+              <span class="badge badge-demo">Visual Corridor Map Placeholder — No Live GPS Tracking</span>
+              <svg class="corridor-svg" viewBox="0 0 560 220" role="img" aria-label="Synthetic Intercity Corridor Map">
+                <line x1="80" y1="60" x2="170" y2="110" stroke="#7c4dff" stroke-width="3"></line>
+                <line x1="80" y1="60" x2="195" y2="175" stroke="#ff6b6b" stroke-width="3"></line>
+                <line x1="170" y1="110" x2="195" y2="175" stroke="#3b82f6" stroke-width="3"></line>
+                <line x1="170" y1="110" x2="360" y2="95" stroke="#7c4dff" stroke-width="3"></line>
+                <line x1="360" y1="95" x2="355" y2="175" stroke="#3b82f6" stroke-width="3"></line>
+                <line x1="355" y1="175" x2="480" y2="175" stroke="#10b981" stroke-width="3"></line>
+                <circle cx="80" cy="60" r="8" fill="#4b1d7d"></circle>
+                <text x="94" y="64" fill="currentColor" font-size="12">Mumbai</text>
+                <circle cx="170" cy="110" r="8" fill="#4b1d7d"></circle>
+                <text x="182" y="114" fill="currentColor" font-size="12">Pune</text>
+                <circle cx="195" cy="175" r="8" fill="#f43f5e"></circle>
+                <text x="208" y="179" fill="currentColor" font-size="12">Goa</text>
+                <circle cx="360" cy="95" r="8" fill="#2563eb"></circle>
+                <text x="372" y="99" fill="currentColor" font-size="12">Hyderabad</text>
+                <circle cx="355" cy="175" r="8" fill="#7c3aed"></circle>
+                <text x="366" y="195" fill="currentColor" font-size="12">Bengaluru</text>
+                <circle cx="480" cy="175" r="8" fill="#10b981"></circle>
+                <text x="488" y="170" fill="currentColor" font-size="12">Chennai</text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h3>Recent Operations Activity</h3>
+            <div id="operator-activity-list" class="timeline-list"></div>
+          </div>
+        </div>
+
+        <div id="op-bookings-sec" class="panel-card">
+          <div class="section-header">
+            <h3>Booking Management</h3>
+            <div class="filter-pills">
+              <button type="button" class="btn btn-primary" data-booking-filter="">All</button>
+              <button type="button" class="btn btn-secondary" data-booking-filter="held">Held</button>
+              <button type="button" class="btn btn-secondary" data-booking-filter="confirmed">Confirmed</button>
+              <button type="button" class="btn btn-secondary" data-booking-filter="boarded">Boarded</button>
+              <button type="button" class="btn btn-secondary" data-booking-filter="completed">Completed</button>
+              <button type="button" class="btn btn-secondary" data-booking-filter="cancelled">Cancelled</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Passenger</th>
+                  <th>Route</th>
+                  <th>Date / Time</th>
+                  <th>Seats</th>
+                  <th>Payment</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="operator-bookings-tbody"></tbody>
+            </table>
+          </div>
+          <div class="search-actions">
+            <button type="button" id="op-bookings-prev" class="btn btn-secondary">Previous</button>
+            <span id="op-bookings-page-info" class="section-subtitle">Page 1</span>
+            <button type="button" id="op-bookings-next" class="btn btn-secondary">Next</button>
+          </div>
+        </div>
+
+        <div id="op-schedule-sec" class="operator-split">
+          <div class="panel-card">
+            <h3>Combined Operator Timetable (merge_sorted)</h3>
+            <div class="search-actions">
+              <select id="timetable-route-select" class="field-input" aria-label="Select Route"></select>
+              <input id="timetable-op-a" type="hidden" value="Coastline Express">
+              <input id="timetable-op-b" type="hidden" value="Highway Kings">
+              <button type="button" id="load-timetable-btn" class="btn btn-primary">Merge Schedules</button>
+            </div>
+            <div id="timetable-list" class="mini-list"></div>
+          </div>
+
+          <div id="op-customers-sec" class="panel-card">
+            <h3>Customer Management</h3>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Passenger</th>
+                    <th>Email</th>
+                    <th>Bookings</th>
+                    <th>Total INR</th>
+                  </tr>
+                </thead>
+                <tbody id="operator-customers-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CONDUCTOR MOBILE-FIRST VIEW ==================== -->
+  <section id="view-conductor" class="hidden" aria-label="Conductor Boarding Console">
+    <div class="conductor-wrapper">
+      <div class="conductor-card">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="cond.title">Conductor Boarding Console</h2>
+            <p class="section-subtitle" data-i18n="cond.subtitle">Large touch controls to mark passengers boarded and completed.</p>
+          </div>
+          <button type="button" id="conductor-refresh-btn" class="btn btn-primary btn-lg">Refresh</button>
+        </div>
+        <div class="search-actions">
+          <select id="conductor-operator-filter" class="field-input" aria-label="Filter by Operator">
+            <option value="">All Operators</option>
+            <option value="Coastline Express">Coastline Express</option>
+            <option value="Highway Kings">Highway Kings</option>
+          </select>
+        </div>
+        <p id="conductor-status-msg" class="status-banner" role="status">Sign in as conductor.one@seatdesk.test to view boarding manifest.</p>
+      </div>
+      <div id="conductor-manifest-list"></div>
+    </div>
+  </section>
+
+  <footer id="help-section" class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <strong>SeatDesk Corridor Platform</strong>
+        <p class="section-subtitle">Synthetic demonstration project for intercity bus inventory, secured booking APIs, and assistant search. All routes and operators are fictional.</p>
+      </div>
+      <div class="nav-actions">
+        <span class="badge badge-demo">Fixed Desk Clock: 2026-12-01 09:00:00</span>
+        <span id="footer-api-url" class="badge badge-demo badge-raw">API: Configuring...</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/theme.js"></script>
+  <script src="js/language.js"></script>
+  <script src="js/navigation.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

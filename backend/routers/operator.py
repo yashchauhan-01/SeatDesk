@@ -1,0 +1,98 @@
+"""Operator desk summary, stale hold release, and management views."""
+from fastapi import APIRouter, Depends
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from db import get_db
+from models import Booking, Route, Trip, User
+from schemas import OperatorSummaryOut, ReleaseStaleHoldsOut
+from security import require_roles
+from services import booking_service
+
+router = APIRouter(prefix="/operator", tags=["operator"])
+
+
+@router.get("/summary", response_model=OperatorSummaryOut)
+def operator_summary(
+    _current_user: User = Depends(require_roles("operator")),
+    db: Session = Depends(get_db),
+):
+    """Return net revenue, booking counts by status, and busiest route."""
+    return booking_service.get_operator_summary(db)
+
+
+@router.post("/release-stale-holds", response_model=ReleaseStaleHoldsOut)
+def release_stale_holds(
+    _current_user: User = Depends(require_roles("operator")),
+    db: Session = Depends(get_db),
+):
+    """Release held bookings older than 15 minutes at DESK_NOW."""
+    return booking_service.release_stale_holds(db)
+
+
+@router.get("/bookings-enriched")
+def operator_bookings_enriched(
+    _current_user: User = Depends(require_roles("operator")),
+    db: Session = Depends(get_db),
+):
+    """Return all bookings enriched with passenger and route metadata for the operator UI."""
+    rows = db.execute(
+        select(Booking, Trip, Route, User)
+        .join(Trip, Trip.id == Booking.trip_id)
+        .join(Route, Route.id == Trip.route_id)
+        .join(User, User.id == Booking.passenger_id)
+        .order_by(Booking.id.desc())
+    ).all()
+    return {
+        "items": [
+            {
+                "id": b.id,
+                "trip_id": t.id,
+                "passenger_id": u.id,
+                "passenger_name": u.full_name,
+                "passenger_email": u.email,
+                "route": f"{r.origin} to {r.destination}",
+                "operator": t.operator,
+                "departure_at": t.departure_at,
+                "bus_type": t.bus_type,
+                "seats": b.seats,
+                "amount_inr": b.amount_inr,
+                "status": b.status,
+                "created_at": b.created_at,
+            }
+            for b, t, r, u in rows
+        ]
+    }
+
+
+@router.get("/customers")
+def operator_customers(
+    _current_user: User = Depends(require_roles("operator")),
+    db: Session = Depends(get_db),
+):
+    """Return passenger accounts and booking aggregates for the operator customer view."""
+    rows = db.execute(
+        select(
+            User.id,
+            User.full_name,
+            User.email,
+            func.count(Booking.id).label("bookings_count"),
+            func.coalesce(func.sum(Booking.amount_inr), 0).label("total_spent_inr"),
+        )
+        .outerjoin(Booking, Booking.passenger_id == User.id)
+        .where(User.role == "passenger")
+        .group_by(User.id, User.full_name, User.email)
+        .order_by(User.id.asc())
+    ).all()
+    return {
+        "items": [
+            {
+                "id": uid,
+                "full_name": full_name,
+                "email": email,
+                "bookings_count": int(cnt),
+                "total_spent_inr": int(spent),
+            }
+            for uid, full_name, email, cnt, spent in rows
+        ]
+    }
