@@ -1,4 +1,4 @@
-/* Main Passenger Application: Minimal Home, Filterable Search Results, Clean My Bookings & Detail Modal, Help & Profile */
+/* SeatDesk Travel UI Application: Hero Search, Demo Offers Carousel, Real Route Cards, Recommendations, Inner Pages */
 (function (window) {
   const UI = window.SeatDeskUI;
   let routeDistanceMap = {};
@@ -8,6 +8,63 @@
   let myBookingsCache = [];
   let myBookingsTab = "upcoming";
   let operatorAmenitiesMap = {};
+
+  const ROUTE_IMAGE_MAP = {
+    "Pune-Goa": "assets/images/route-coastal.jpg",
+    "Mumbai-Goa": "assets/images/route-coastal.jpg",
+    "Mumbai-Pune": "assets/images/route-ghats.jpg",
+    "Pune-Mumbai": "assets/images/route-ghats.jpg",
+    "Bengaluru-Chennai": "assets/images/route-chennai.jpg",
+    "Chennai-Bengaluru": "assets/images/route-metro.jpg",
+    "Bengaluru-Hyderabad": "assets/images/route-hyderabad.jpg",
+    "Hyderabad-Bengaluru": "assets/images/route-metro.jpg",
+    "Hyderabad-Pune": "assets/images/route-hyderabad.jpg",
+  };
+
+  const DEMO_OFFERS = {
+    "first-journey": {
+      title: "Your First Journey — Sample Promo (Demo)",
+      badge: "DEMO PROMO",
+      body: "Illustrative 15% savings concept for first-time SeatDesk travellers on upcoming SeatDesk test routes. No real promotional code or financial deduction is applied until discount rules are implemented in a future release.",
+      origin: "Pune",
+      destination: "Goa",
+    },
+    "group-together": {
+      title: "Travel Together — Group Seat Illustration (Demo)",
+      badge: "GROUP DEMO",
+      body: "Select up to 6 connected seats cleanly in SeatDesk's interactive coach map with shared passenger details and itemized fare transparency. Demo banner only—standard server corridor fares apply.",
+      origin: "Bengaluru",
+      destination: "Chennai",
+    },
+    "weekend-escape": {
+      title: "Weekend Escape — Coastal Corridors (Demo)",
+      badge: "WEEKEND DEMO",
+      body: "Compare weekend departures along Pune to Goa and Mumbai to Goa corridors sorted by fare, seat comfort, and database fulfillment metrics.",
+      origin: "Mumbai",
+      destination: "Goa",
+    },
+    "smart-traveller": {
+      title: "Smart Traveller — Fare Transparency (Demo)",
+      badge: "TRANSPARENT FARES",
+      body: "Every SeatDesk quote separates Base Corridor Fare, optional Seat Comfort Fee, 5% GST Included, and Platform Fee before reservation.",
+      origin: "Mumbai",
+      destination: "Pune",
+    },
+    "coastal-sleeper": {
+      title: "Coastal Express — AC Sleeper Comfort (Demo)",
+      badge: "SLEEPER DEMO",
+      body: "Explore Lower and Upper deck sleeper berths operated by Coastline Express across coastal routes (synthetic schedule).",
+      origin: "Pune",
+      destination: "Goa",
+    },
+    "trunk-priority": {
+      title: "Highway Kings Trunk Routes (Demo)",
+      badge: "TRUNK DEMO",
+      body: "Inspect trunk departures between Bengaluru, Hyderabad, Pune, and Chennai with live DB availability counts.",
+      origin: "Bengaluru",
+      destination: "Hyderabad",
+    },
+  };
 
   function setMessage(text, variant) {
     const msgEl = document.getElementById("message");
@@ -33,13 +90,125 @@
     const arrTotal = (depTotal + mins) % 1440;
     const arrH = String(Math.floor(arrTotal / 60)).padStart(2, "0");
     const arrM = String(arrTotal % 60).padStart(2, "0");
-    const durStr = Math.floor(mins / 60) + "h " + (mins % 60) + "m";
     return {
       depTime: (parts[1] || "").slice(0, 5),
       arrTime: arrH + ":" + arrM,
-      duration: durStr,
-      depHour: Number(hm[0]),
+      duration: Math.floor(mins / 60) + "h " + (mins % 60) + "m",
     };
+  }
+
+  function renderPopularRoutes(routes, upcomingTrips) {
+    const grid = document.getElementById("popular-routes-grid");
+    if (!grid || !Array.isArray(routes)) return;
+    UI.clearEl(grid);
+
+    const minFareByRoute = {};
+    (upcomingTrips || []).forEach(function (t) {
+      const k = t.origin + "-" + t.destination;
+      if (minFareByRoute[k] === undefined || t.fare_inr < minFareByRoute[k]) {
+        minFareByRoute[k] = t.fare_inr;
+      }
+    });
+
+    // Display 6 distinct real DB corridors with scenic images
+    const featuredKeys = [
+      "Bengaluru-Chennai",
+      "Mumbai-Pune",
+      "Pune-Goa",
+      "Bengaluru-Hyderabad",
+      "Mumbai-Goa",
+      "Hyderabad-Pune",
+    ];
+
+    const picked = [];
+    featuredKeys.forEach(function (fk) {
+      const found = routes.find(function (r) { return r.origin + "-" + r.destination === fk; });
+      if (found) picked.push(found);
+    });
+    if (picked.length < 6) {
+      routes.forEach(function (r) {
+        if (picked.length < 6 && picked.indexOf(r) === -1) picked.push(r);
+      });
+    }
+
+    picked.forEach(function (r) {
+      const rKey = r.origin + "-" + r.destination;
+      const card = UI.el("article", "route-card");
+
+      const thumbWrap = UI.el("div", "route-thumb-wrap");
+      const img = document.createElement("img");
+      img.className = "route-thumb-img";
+      img.src = ROUTE_IMAGE_MAP[rKey] || "assets/images/route-metro.jpg";
+      img.alt = r.origin + " to " + r.destination + " corridor view";
+      img.loading = "lazy";
+      thumbWrap.appendChild(img);
+      thumbWrap.appendChild(UI.el("span", "route-thumb-tag", "Demo Route · " + r.distance_km + " km"));
+
+      const body = UI.el("div", "route-card-body");
+      body.appendChild(UI.el("h3", "", r.origin + " → " + r.destination));
+      const estHours = Math.max(2, Math.round(r.distance_km / 50));
+      body.appendChild(UI.el("p", "muted", "Est. " + estHours + "h journey · Synthetic schedule"));
+
+      const foot = UI.el("div", "route-card-foot");
+      const startFare = minFareByRoute[rKey];
+      foot.appendChild(UI.el("span", "route-price-tag", startFare ? "From " + UI.formatInr(startFare) : "View fares"));
+
+      const expBtn = UI.el("button", "btn btn-primary btn-sm", "Explore →");
+      expBtn.type = "button";
+      expBtn.addEventListener("click", function () {
+        document.getElementById("origin").value = r.origin;
+        document.getElementById("destination").value = r.destination;
+        document.getElementById("max-fare").value = "";
+        searchPage = 1;
+        window.SeatDeskNav.switchPassengerPage("search");
+        loadTrips(false);
+      });
+      foot.appendChild(expBtn);
+
+      body.appendChild(foot);
+      card.appendChild(thumbWrap);
+      card.appendChild(body);
+      grid.appendChild(card);
+    });
+  }
+
+  function loadHomeRecommendations() {
+    const host = document.getElementById("home-recommendations");
+    if (!host) return;
+    window.SeatDeskAPI.recommendTrips({ priority: "balanced" }).then(function (res) {
+      UI.clearEl(host);
+      if (!res.ok || !Array.isArray(res.data)) return;
+      res.data.slice(0, 3).forEach(function (rec) {
+        const card = UI.el("article", "card rec-card");
+        const top = UI.el("div", "section-head");
+        top.appendChild(UI.el("strong", "", rec.trip.operator));
+        top.appendChild(UI.badge(rec.trip.bus_type, "orange"));
+        card.appendChild(top);
+
+        card.appendChild(UI.el("h3", "", rec.trip.origin + " → " + rec.trip.destination));
+        const depTime = (rec.trip.departure_at || "").slice(11, 16);
+        const arrTime = (rec.estimated_arrival_at || "").slice(11, 16);
+        const durStr = Math.floor(rec.estimated_duration_minutes / 60) + "h " + (rec.estimated_duration_minutes % 60) + "m";
+        card.appendChild(UI.el("p", "muted", depTime + " → " + arrTime + " (" + durStr + ") · " + rec.trip.departure_at.slice(0, 10)));
+        card.appendChild(UI.el("p", "", UI.formatInr(rec.trip.fare_inr) + " · " + rec.trip.seats_left + " seats left"));
+
+        const amRow = UI.el("div", "amenity-row");
+        (rec.amenities || []).slice(0, 3).forEach(function (am) {
+          amRow.appendChild(UI.el("span", "amenity-pill", am));
+        });
+        card.appendChild(amRow);
+
+        card.appendChild(UI.el("p", "muted", rec.recommendation_reason));
+
+        const btn = UI.el("button", "btn btn-primary btn-sm rec-card-cta", "View Seats");
+        btn.type = "button";
+        btn.addEventListener("click", function () {
+          window.SeatDeskSeatMap.startCheckout(rec.trip.id, afterBookingMutation);
+        });
+        card.appendChild(btn);
+        host.appendChild(card);
+      });
+    }).catch(function () {});
   }
 
   function getSelectedSidebarFilters() {
@@ -104,7 +273,7 @@
       colMeta.appendChild(UI.el("p", "", trip.operator + " · " + trip.bus_type));
 
       const colTime = UI.el("div", "trip-col-time");
-      colTime.appendChild(UI.el("p", "", timing.depTime + " -> " + timing.arrTime + " (" + timing.duration + ")"));
+      colTime.appendChild(UI.el("p", "", timing.depTime + " → " + timing.arrTime + " (" + timing.duration + ")"));
       colTime.appendChild(UI.el("p", "muted", trip.departure_at.slice(0, 10)));
 
       const colFare = UI.el("div", "trip-col-fare");
@@ -135,9 +304,7 @@
     const tripList = document.getElementById("trip-list");
     if (!tripList) return;
     UI.clearEl(tripList);
-    for (let i = 0; i < 4; i += 1) {
-      tripList.appendChild(UI.el("div", "skeleton-row"));
-    }
+    for (let i = 0; i < 4; i += 1) tripList.appendChild(UI.el("div", "skeleton-row"));
   }
 
   function updateSearchHeader(origin, destination) {
@@ -148,7 +315,7 @@
       titleEl.textContent =
         origin && destination ? origin + " to " + destination : origin ? "From " + origin : destination ? "To " + destination : "All Intercity Departures";
     }
-    if (dateEl) dateEl.textContent = "Departure Date: " + jDate;
+    if (dateEl) dateEl.textContent = "Journey Date: " + jDate;
   }
 
   function loadTrips(preserveMessage) {
@@ -185,32 +352,6 @@
       });
   }
 
-  function loadHomeRecommendations() {
-    const host = document.getElementById("home-recommendations");
-    if (!host) return;
-    window.SeatDeskAPI.recommendTrips({ priority: "balanced" }).then(function (res) {
-      UI.clearEl(host);
-      if (!res.ok || !Array.isArray(res.data)) return;
-      res.data.slice(0, 3).forEach(function (rec) {
-        const card = UI.el("article", "card card-interactive rec-card");
-        const top = UI.el("div", "section-head");
-        top.appendChild(UI.el("strong", "", rec.trip.origin + " -> " + rec.trip.destination));
-        top.appendChild(UI.badge("Score " + rec.score, "primary"));
-        card.appendChild(top);
-        card.appendChild(UI.el("p", "muted", rec.trip.operator + " · " + rec.trip.bus_type + " · " + rec.trip.departure_at));
-        card.appendChild(UI.el("p", "", UI.formatInr(rec.trip.fare_inr) + " · " + rec.trip.seats_left + " seats left"));
-        card.appendChild(UI.el("p", "muted", rec.recommendation_reason));
-        const btn = UI.el("button", "btn btn-secondary btn-sm rec-card-cta", "View Seats");
-        btn.type = "button";
-        btn.addEventListener("click", function () {
-          window.SeatDeskSeatMap.startCheckout(rec.trip.id, afterBookingMutation);
-        });
-        card.appendChild(btn);
-        host.appendChild(card);
-      });
-    }).catch(function () {});
-  }
-
   function openBookingDetailModal(bookingRow) {
     const modal = document.getElementById("booking-detail-modal");
     const title = document.getElementById("booking-detail-title");
@@ -227,7 +368,7 @@
     body.appendChild(
       UI.el("p", "muted", "Departure: " + bookingRow.departure_at + " · Seats: " + (bookingRow.seat_codes && bookingRow.seat_codes.length ? bookingRow.seat_codes.join(", ") : bookingRow.seats))
     );
-    body.appendChild(UI.el("p", "muted", "Boarding: " + bookingRow.boarding_point + " -> Drop: " + bookingRow.dropping_point));
+    body.appendChild(UI.el("p", "muted", "Boarding: " + bookingRow.boarding_point + " → Drop: " + bookingRow.dropping_point));
 
     const fareBox = UI.el("div", "card");
     fareBox.appendChild(UI.el("h4", "", "Fare Breakdown"));
@@ -273,7 +414,7 @@
           rRow.appendChild(refBtn);
         }
         if (dis.alternative_trip_ids && dis.alternative_trip_ids.length) {
-          const rebBtn = UI.el("button", "btn btn-success btn-sm", "Free Rebook -> Trip #" + dis.alternative_trip_ids[0]);
+          const rebBtn = UI.el("button", "btn btn-success btn-sm", "Free Rebook → Trip #" + dis.alternative_trip_ids[0]);
           rebBtn.type = "button";
           rebBtn.addEventListener("click", function () {
             window.SeatDeskAPI.recoverBooking(bookingRow.id, "rebook", dis.alternative_trip_ids[0], window.SeatDeskAuth.getToken()).then(function (res) {
@@ -367,9 +508,8 @@
 
       const right = UI.el("div", "row-actions");
       right.appendChild(UI.badge(b.status));
-      if (b.active_disruptions && b.active_disruptions.length) {
-        right.appendChild(UI.badge("Advisory", "warning"));
-      }
+      if (b.active_disruptions && b.active_disruptions.length) right.appendChild(UI.badge("Advisory", "warning"));
+
       const detBtn = UI.el("button", "btn btn-secondary btn-sm", "View Details");
       detBtn.type = "button";
       detBtn.addEventListener("click", function () { openBookingDetailModal(b); });
@@ -420,9 +560,7 @@
     window.SeatDeskAPI.fetchOperators().then(function (res) {
       const grid = document.getElementById("operator-trust-grid");
       if (!res.ok || !res.data) return;
-      (res.data.items || []).forEach(function (o) {
-        operatorAmenitiesMap[o.operator_name] = o.amenities || [];
-      });
+      (res.data.items || []).forEach(function (o) { operatorAmenitiesMap[o.operator_name] = o.amenities || []; });
       if (!grid) return;
       UI.clearEl(grid);
       (res.data.items || []).forEach(function (op) {
@@ -484,7 +622,69 @@
     loadHomeRecommendations();
   }
 
+  function openOfferModal(offerKey) {
+    const offer = DEMO_OFFERS[offerKey];
+    const modal = document.getElementById("offer-detail-modal");
+    const titleEl = document.getElementById("offer-modal-title");
+    const badgeEl = document.getElementById("offer-modal-badge");
+    const bodyEl = document.getElementById("offer-modal-body");
+    const applyBtn = document.getElementById("offer-modal-explore");
+    if (!offer || !modal) return;
+
+    if (titleEl) titleEl.textContent = offer.title;
+    if (badgeEl) badgeEl.textContent = offer.badge;
+    if (bodyEl) bodyEl.textContent = offer.body;
+    if (applyBtn) {
+      applyBtn.onclick = function () {
+        modal.classList.add("hidden");
+        document.getElementById("origin").value = offer.origin;
+        document.getElementById("destination").value = offer.destination;
+        document.getElementById("max-fare").value = "";
+        searchPage = 1;
+        window.SeatDeskNav.switchPassengerPage("search");
+        loadTrips(false);
+      };
+    }
+    modal.classList.remove("hidden");
+  }
+
   function initFormsAndListeners() {
+    // Today / Tomorrow shortcuts (anchored to Desk Clock 2026-12-01)
+    const jDate = document.getElementById("journey-date");
+    const todayBtn = document.getElementById("date-today-btn");
+    const tmrwBtn = document.getElementById("date-tomorrow-btn");
+    if (jDate && todayBtn && tmrwBtn) {
+      todayBtn.addEventListener("click", function () {
+        jDate.value = "2026-12-01";
+        todayBtn.classList.add("active");
+        tmrwBtn.classList.remove("active");
+      });
+      tmrwBtn.addEventListener("click", function () {
+        jDate.value = "2026-12-02";
+        tmrwBtn.classList.add("active");
+        todayBtn.classList.remove("active");
+      });
+    }
+
+    // Offers horizontal carousel controls & detail modals
+    const track = document.getElementById("offers-carousel-track");
+    const prevOff = document.getElementById("offers-prev-btn");
+    const nextOff = document.getElementById("offers-next-btn");
+    if (track && prevOff && nextOff) {
+      prevOff.addEventListener("click", function () { track.scrollBy({ left: -340, behavior: "smooth" }); });
+      nextOff.addEventListener("click", function () { track.scrollBy({ left: 340, behavior: "smooth" }); });
+    }
+    const offerBtns = document.querySelectorAll("[data-offer-key]");
+    for (let o = 0; o < offerBtns.length; o += 1) {
+      offerBtns[o].addEventListener("click", function (evt) {
+        openOfferModal(evt.currentTarget.getAttribute("data-offer-key"));
+      });
+    }
+    const offerClose = document.getElementById("offer-modal-close");
+    if (offerClose) {
+      offerClose.addEventListener("click", function () { document.getElementById("offer-detail-modal").classList.add("hidden"); });
+    }
+
     // Swap Origin <-> Destination
     const swapBtn = document.getElementById("swap-route-btn");
     if (swapBtn) {
@@ -498,7 +698,7 @@
       });
     }
 
-    // Home Search Submit -> Navigate smoothly to Search Results & Fetch
+    // Search form submit
     const searchForm = document.getElementById("search-form");
     if (searchForm) {
       searchForm.addEventListener("submit", function (evt) {
@@ -517,15 +717,9 @@
       });
     }
 
-    // Quick popular corridor pills
-    const chips = document.querySelectorAll("[data-preset-origin]");
-    for (let i = 0; i < chips.length; i += 1) {
-      chips[i].addEventListener("click", function (evt) {
-        const b = evt.currentTarget;
-        document.getElementById("origin").value = b.getAttribute("data-preset-origin") || "";
-        document.getElementById("destination").value = b.getAttribute("data-preset-destination") || "";
-        document.getElementById("max-fare").value = "";
-        searchPage = 1;
+    const expCta = document.getElementById("experience-search-btn");
+    if (expCta) {
+      expCta.addEventListener("click", function () {
         window.SeatDeskNav.switchPassengerPage("search");
         loadTrips(false);
       });
@@ -542,9 +736,7 @@
     const priceSlider = document.getElementById("filter-price-range");
     const priceLabel = document.getElementById("filter-price-val");
     if (priceSlider && priceLabel) {
-      priceSlider.addEventListener("input", function () {
-        priceLabel.textContent = "Up to " + UI.formatInr(priceSlider.value);
-      });
+      priceSlider.addEventListener("input", function () { priceLabel.textContent = "Up to " + UI.formatInr(priceSlider.value); });
       priceSlider.addEventListener("change", function () {
         document.getElementById("max-fare").value = priceSlider.value;
         searchPage = 1;
@@ -571,9 +763,7 @@
     const mobileFilterBtn = document.getElementById("mobile-filter-toggle");
     const filterSidebar = document.getElementById("filter-sidebar");
     if (mobileFilterBtn && filterSidebar) {
-      mobileFilterBtn.addEventListener("click", function () {
-        filterSidebar.classList.toggle("is-collapsed-mobile");
-      });
+      mobileFilterBtn.addEventListener("click", function () { filterSidebar.classList.toggle("is-collapsed-mobile"); });
     }
 
     const prevPage = document.getElementById("search-prev-btn");
@@ -581,7 +771,7 @@
     if (prevPage) prevPage.addEventListener("click", function () { if (searchPage > 1) { searchPage -= 1; loadTrips(false); } });
     if (nextPage) nextPage.addEventListener("click", function () { searchPage += 1; loadTrips(false); });
 
-    // Delegated click handler on #trip-list (supports View Seats 5-step checkout AND Quick Hold 1 Seat)
+    // Delegated listener on #trip-list
     const tripList = document.getElementById("trip-list");
     if (tripList) {
       tripList.addEventListener("click", function (event) {
@@ -615,7 +805,6 @@
       });
     }
 
-    // AI Quick Search inside Search Page
     const aiForm = document.getElementById("ai-search-form");
     const aiOut = document.getElementById("ai-search-results");
     if (aiForm && aiOut) {
@@ -640,7 +829,6 @@
       });
     }
 
-    // My Bookings Tabs & Detail Modal Close
     const bTabs = document.querySelectorAll("[data-mybooking-tab]");
     for (let b = 0; b < bTabs.length; b += 1) {
       bTabs[b].addEventListener("click", function (evt) {
@@ -652,7 +840,6 @@
     const detailClose = document.getElementById("booking-detail-close");
     if (detailClose) detailClose.addEventListener("click", function () { document.getElementById("booking-detail-modal").classList.add("hidden"); });
 
-    // Companion & Advisories in Help Page
     const compForm = document.getElementById("companion-form");
     const compOut = document.getElementById("companion-response");
     if (compForm && compOut) {
@@ -671,7 +858,7 @@
           compOut.appendChild(UI.el("p", "", res.data.answer));
           (res.data.suggested_trips || []).forEach(function (t) {
             const row = UI.el("div", "list-row");
-            row.appendChild(UI.el("span", "", "#" + t.id + " · " + t.origin + " -> " + t.destination + " · " + UI.formatInr(t.fare_inr)));
+            row.appendChild(UI.el("span", "", "#" + t.id + " · " + t.origin + " → " + t.destination + " · " + UI.formatInr(t.fare_inr)));
             const btn = UI.el("button", "btn btn-secondary btn-sm", "View Seats");
             btn.type = "button";
             btn.addEventListener("click", function () { window.SeatDeskSeatMap.startCheckout(t.id, afterBookingMutation); });
@@ -704,7 +891,6 @@
       });
     }
 
-    // Accordions in Help Centre
     const accBtns = document.querySelectorAll(".accordion-trigger");
     for (let x = 0; x < accBtns.length; x += 1) {
       accBtns[x].addEventListener("click", function (evt) {
@@ -713,7 +899,6 @@
       });
     }
 
-    // Profile sub-tabs
     const profTabs = document.querySelectorAll("[data-prof-tab]");
     const profPanels = document.querySelectorAll("[data-prof-panel]");
     for (let p = 0; p < profTabs.length; p += 1) {
@@ -730,7 +915,7 @@
         evt.preventDefault();
         const token = window.SeatDeskAuth.getToken();
         if (!token) { window.SeatDeskAuth.openModal("login"); return; }
-        const payload = {
+        window.SeatDeskAPI.updateProfile({
           full_name: (document.getElementById("prof-full-name").value || "").trim() || null,
           phone: (document.getElementById("prof-phone").value || "").trim() || null,
           preferred_seat_type: document.getElementById("prof-seat-type").value,
@@ -740,8 +925,7 @@
           departure_window: document.getElementById("prof-window").value,
           emergency_contact: (document.getElementById("prof-emergency").value || "").trim() || null,
           accessibility_notes: (document.getElementById("prof-access").value || "").trim() || null,
-        };
-        window.SeatDeskAPI.updateProfile(payload, token).then(function (res) {
+        }, token).then(function (res) {
           if (res.ok) {
             UI.toast("Preferences saved.", "success");
             window.SeatDeskAuth.refreshUser(null, true);
@@ -818,7 +1002,12 @@
     const footerApi = document.getElementById("footer-api-url");
     if (footerApi && window.SeatDeskAPI) footerApi.textContent = "API: " + window.SeatDeskAPI.API_BASE;
 
-    window.SeatDeskAPI.fetchRoutes().then(function (routes) {
+    Promise.all([
+      window.SeatDeskAPI.fetchRoutes(),
+      fetch(window.SeatDeskAPI.API_BASE + "/trips?limit=50").then(function (r) { return r.json(); }).catch(function () { return {}; }),
+    ]).then(function (results) {
+      const routes = results[0];
+      const allTrips = (results[1] && results[1].items) || [];
       if (Array.isArray(routes)) {
         routes.forEach(function (r) { routeDistanceMap[r.origin + "->" + r.destination] = r.distance_km; });
         const cityList = document.getElementById("city-datalist");
@@ -831,6 +1020,7 @@
             cityList.appendChild(opt);
           });
         }
+        renderPopularRoutes(routes, allTrips);
       }
       loadTrips(false);
     }).catch(function () { loadTrips(false); });

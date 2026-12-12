@@ -1,32 +1,36 @@
-/* Design System Tokens: Colors, Typography, 8px Spacing Scale, Radii, Elevation */
+/* SeatDesk Travel Brand Design Tokens: Coral Red, Deep Navy, Orange, Soft Off-White */
 :root {
   /* Typography */
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Brand & Semantic Colors (Light Default) */
-  --color-primary: #4F46E5;
-  --color-primary-hover: #4338CA;
-  --color-primary-soft: rgba(79, 70, 229, 0.08);
-  --color-primary-ring: rgba(79, 70, 229, 0.16);
-  --color-secondary: #172033;
+  /* Core Travel Brand Palette */
+  --color-primary: #E84B4B;
+  --color-primary-hover: #D23A3A;
+  --color-primary-soft: rgba(232, 75, 75, 0.10);
+  --color-primary-ring: rgba(232, 75, 75, 0.20);
 
-  --color-bg: #F8FAFC;
+  --color-secondary: #18243A;
+  --color-navy: #18243A;
+  --color-orange: #FF8A45;
+  --color-orange-soft: rgba(255, 138, 69, 0.14);
+
+  --color-bg: #F7F8FA;
   --color-surface: #FFFFFF;
-  --color-surface-alt: #F1F5F9;
-  --color-text: #1E293B;
-  --color-text-muted: #64748B;
-  --color-border: #E2E8F0;
-  --color-border-strong: #CBD5E1;
+  --color-surface-alt: #F0F2F6;
+  --color-text: #202B3C;
+  --color-text-muted: #788397;
+  --color-border: #E3E7EE;
+  --color-border-strong: #CBD3DF;
 
-  --color-success: #059669;
-  --color-success-soft: rgba(5, 150, 105, 0.10);
+  --color-success: #159B72;
+  --color-success-soft: rgba(21, 155, 114, 0.12);
   --color-warning: #D97706;
-  --color-warning-soft: rgba(217, 119, 6, 0.10);
+  --color-warning-soft: rgba(217, 119, 6, 0.12);
   --color-error: #DC2626;
-  --color-error-soft: rgba(220, 38, 38, 0.10);
+  --color-error-soft: rgba(220, 38, 38, 0.12);
   --color-info: #2563EB;
-  --color-info-soft: rgba(37, 99, 235, 0.10);
+  --color-info-soft: rgba(37, 99, 235, 0.12);
 
   /* 8px Spacing System */
   --sp-1: 4px;
@@ -40,23 +44,24 @@
   --sp-12: 48px;
   --sp-16: 64px;
 
-  /* Radii & Layout */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  /* Radii & Dimensions */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
   --radius-pill: 999px;
-  --container-max: 1180px;
-  --header-height: 64px;
+  --container-max: 1200px;
+  --header-height: 68px;
 
-  /* Restrained Shadows */
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 10px 26px rgba(15, 23, 42, 0.08);
-  --shadow-lg: 0 22px 48px rgba(15, 23, 42, 0.16);
+  /* Shadows */
+  --shadow-xs: 0 1px 3px rgba(24, 36, 58, 0.05);
+  --shadow-sm: 0 4px 12px rgba(24, 36, 58, 0.06);
+  --shadow-md: 0 12px 28px rgba(24, 36, 58, 0.09);
+  --shadow-float: 0 20px 48px rgba(24, 36, 58, 0.14);
+  --shadow-lg: 0 24px 56px rgba(24, 36, 58, 0.18);
 
-  /* Motion */
+  /* Motion Timing */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-fast: 150ms;
-  --dur-base: 220ms;
-  --dur-slow: 280ms;
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-slow: 480ms;
 }

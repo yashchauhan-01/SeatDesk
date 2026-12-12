@@ -117,7 +117,7 @@ SeatDesk/
 │   ├── vercel.json
 │   ├── css/                # variables.css, reset.css, themes.css, layout.css, components.css, animations.css, responsive.css
 │   ├── js/                 # config.js, theme-init.js, ui.js, api.js, theme.js, language.js, navigation.js, auth.js, seatmap.js, dashboard.js, app.js
-│   └── assets/icons/seatdesk-logo.svg
+│   └── assets/             # Coral SeatDesk SVG logo + local bus & highway photography (.jpg)
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── DEPLOYMENT.md

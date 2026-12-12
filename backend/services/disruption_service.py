@@ -1,8 +1,10 @@
 """Journey disruption management, simulated advisories, and passenger recovery workflows."""
 import json
+import threading
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from models import (
@@ -19,73 +21,82 @@ from seed_data import DESK_NOW
 from services.boarding_service import sign_boarding_token
 from services.trip_service import compute_seats_left
 
+_REF_SEED_LOCK = threading.Lock()
+
 
 def ensure_reference_data(db: Session) -> None:
     """Safely populate synthetic OperatorProfiles and simulated DisruptionEvents when empty."""
-    existing_ops = db.execute(select(func.count(OperatorProfile.id))).scalar_one()
-    if existing_ops == 0:
-        db.add_all(
-            [
-                OperatorProfile(
-                    operator_name="Coastline Express",
-                    fleet_size=18,
-                    amenities_json=json.dumps(
-                        ["USB-C Charging", "Reading Light", "CCTV", "Emergency Exit", "Water Bottle"]
+    with _REF_SEED_LOCK:
+        existing_ops = db.execute(select(func.count(OperatorProfile.id))).scalar_one()
+        if existing_ops == 0:
+            db.add_all(
+                [
+                    OperatorProfile(
+                        operator_name="Coastline Express",
+                        fleet_size=18,
+                        amenities_json=json.dumps(
+                            ["USB-C Charging", "Reading Light", "CCTV", "Emergency Exit", "Water Bottle"]
+                        ),
+                        description="Coastal & southern intercity express fleet operating sleeper and seater coaches (synthetic operator).",
+                        support_phone="+91-80-4000-1101",
+                        is_synthetic_profile=True,
                     ),
-                    description="Coastal & southern intercity express fleet operating sleeper and seater coaches (synthetic operator).",
-                    support_phone="+91-80-4000-1101",
-                    is_synthetic_profile=True,
-                ),
-                OperatorProfile(
-                    operator_name="Highway Kings",
-                    fleet_size=22,
-                    amenities_json=json.dumps(
-                        ["Reclining Seats", "Charging Ports", "Blanket (AC)", "First-Aid Kit", "Luggage Tagging"]
+                    OperatorProfile(
+                        operator_name="Highway Kings",
+                        fleet_size=22,
+                        amenities_json=json.dumps(
+                            ["Reclining Seats", "Charging Ports", "Blanket (AC)", "First-Aid Kit", "Luggage Tagging"]
+                        ),
+                        description="High-frequency trunk corridor operator focused on Bengaluru, Hyderabad, Pune, and Mumbai (synthetic operator).",
+                        support_phone="+91-20-4000-2202",
+                        is_synthetic_profile=True,
                     ),
-                    description="High-frequency trunk corridor operator focused on Bengaluru, Hyderabad, Pune, and Mumbai (synthetic operator).",
-                    support_phone="+91-20-4000-2202",
-                    is_synthetic_profile=True,
-                ),
-            ]
-        )
-        db.commit()
+                ]
+            )
+            try:
+                db.commit()
+            except IntegrityError:
+                db.rollback()
 
-    existing_disruptions = db.execute(select(func.count(DisruptionEvent.id))).scalar_one()
-    if existing_disruptions == 0:
-        # Place simulated advisories on future trips 14 & 44 (never used by W25 cancellations)
-        t14 = db.get(Trip, 14)
-        t44 = db.get(Trip, 44)
-        if t14 is not None:
-            db.add(
-                DisruptionEvent(
-                    trip_id=14,
-                    event_type="delay",
-                    severity="high",
-                    delay_minutes=135,
-                    title="Simulated Advisory: 2h 15m Highway Congestion Delay",
-                    description="Simulated traffic restriction near outer ring road delays departure by 135 minutes. Eligible for full refund under Delayed Departure policy (>2 hours).",
-                    new_boarding_point=None,
-                    status="active",
-                    is_simulated=True,
-                    created_at=DESK_NOW,
+        existing_disruptions = db.execute(select(func.count(DisruptionEvent.id))).scalar_one()
+        if existing_disruptions == 0:
+            # Place simulated advisories on future trips 14 & 44 (never used by W25 cancellations)
+            t14 = db.get(Trip, 14)
+            t44 = db.get(Trip, 44)
+            if t14 is not None:
+                db.add(
+                    DisruptionEvent(
+                        trip_id=14,
+                        event_type="delay",
+                        severity="high",
+                        delay_minutes=135,
+                        title="Simulated Advisory: 2h 15m Highway Congestion Delay",
+                        description="Simulated traffic restriction near outer ring road delays departure by 135 minutes. Eligible for full refund under Delayed Departure policy (>2 hours).",
+                        new_boarding_point=None,
+                        status="active",
+                        is_simulated=True,
+                        created_at=DESK_NOW,
+                    )
                 )
-            )
-        if t44 is not None:
-            db.add(
-                DisruptionEvent(
-                    trip_id=44,
-                    event_type="boarding_change",
-                    severity="medium",
-                    delay_minutes=20,
-                    title="Simulated Advisory: Boarding Bay Relocated",
-                    description="Simulated terminal maintenance moves boarding from Swargate Bay 1 to Wakad Hinjewadi Bridge Bay 3.",
-                    new_boarding_point="Wakad Hinjewadi Bridge Bay 3",
-                    status="active",
-                    is_simulated=True,
-                    created_at=DESK_NOW,
+            if t44 is not None:
+                db.add(
+                    DisruptionEvent(
+                        trip_id=44,
+                        event_type="boarding_change",
+                        severity="medium",
+                        delay_minutes=20,
+                        title="Simulated Advisory: Boarding Bay Relocated",
+                        description="Simulated terminal maintenance moves boarding from Swargate Bay 1 to Wakad Hinjewadi Bridge Bay 3.",
+                        new_boarding_point="Wakad Hinjewadi Bridge Bay 3",
+                        status="active",
+                        is_simulated=True,
+                        created_at=DESK_NOW,
+                    )
                 )
-            )
-        db.commit()
+            try:
+                db.commit()
+            except IntegrityError:
+                db.rollback()
 
 
 def _alternative_trip_ids(db: Session, trip: Trip) -> list[int]:

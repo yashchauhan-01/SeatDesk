@@ -1,9 +1,34 @@
-/* Motion System: Restrained 150-280ms Transitions, IntersectionObserver Reveals, Reduced Motion */
+/* Polished Travel Animations: Hero Zoom, Fade-In, Slide-Up, Reveals, Shimmer, Seat Select, Reduced Motion */
+
+@keyframes heroZoom {
+  from {
+    transform: scale(1.0);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 
 @keyframes pageFadeUp {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideUpFloat {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
   }
   to {
     opacity: 1;
@@ -14,7 +39,7 @@
 @keyframes modalScaleIn {
   from {
     opacity: 0;
-    transform: scale(0.97);
+    transform: scale(0.96);
   }
   to {
     opacity: 1;
@@ -36,7 +61,7 @@
 @keyframes toastSlideIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -45,8 +70,8 @@
 }
 
 @keyframes seatSelectPulse {
-  0% { transform: scale(0.96); }
-  60% { transform: scale(1.04); }
+  0% { transform: scale(0.95); }
+  55% { transform: scale(1.05); }
   100% { transform: scale(1); }
 }
 
@@ -55,35 +80,44 @@
   100% { background-position: -200% 0; }
 }
 
+.hero-bg-img {
+  animation: heroZoom 18s ease-out forwards;
+}
+
+.hero-content {
+  animation: pageFadeUp 450ms var(--ease-out) both;
+}
+
+.search-float-panel {
+  animation: slideUpFloat 520ms var(--ease-out) 80ms both;
+}
+
 .view-enter {
-  animation: pageFadeUp var(--dur-base) var(--ease-out) both;
+  animation: pageFadeUp 260ms var(--ease-out) both;
 }
 
 .modal-backdrop:not(.hidden) .modal-panel {
-  animation: modalScaleIn var(--dur-base) var(--ease-out) both;
+  animation: modalScaleIn 220ms var(--ease-out) both;
 }
 
-.dropdown-menu:not(.hidden) {
-  animation: dropdownSlideIn var(--dur-fast) var(--ease-out) both;
-}
-
+.dropdown-menu:not(.hidden),
 .mobile-drawer:not(.hidden) {
-  animation: dropdownSlideIn var(--dur-base) var(--ease-out) both;
+  animation: dropdownSlideIn 170ms var(--ease-out) both;
 }
 
 .toast {
-  animation: toastSlideIn var(--dur-base) var(--ease-out) both;
+  animation: toastSlideIn 220ms var(--ease-out) both;
 }
 
 .seat-cell.is-selected {
-  animation: seatSelectPulse 200ms var(--ease-out);
+  animation: seatSelectPulse 180ms var(--ease-out);
 }
 
-/* Scroll Reveal via IntersectionObserver */
+/* Scroll-Triggered Entrance Animations */
 .reveal {
   opacity: 0;
-  transform: translateY(10px);
-  transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+  transform: translateY(14px);
+  transition: opacity 480ms var(--ease-out), transform 480ms var(--ease-out);
 }
 
 .reveal.is-visible {
@@ -91,7 +125,7 @@
   transform: translateY(0);
 }
 
-/* Skeleton Loader */
+/* Loading Skeletons */
 .skeleton-row {
   height: 92px;
   border-radius: var(--radius-md);

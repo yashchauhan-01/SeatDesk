@@ -1,6 +1,6 @@
 /* Responsive Breakpoints: 1440px Desktop, 1280px Laptop, 768px Tablet, 390px Mobile */
 
-@media (max-width: 1100px) {
+@media (max-width: 1120px) {
   .search-row {
     grid-template-columns: 1fr auto 1fr;
   }
@@ -15,12 +15,12 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .grid-4 {
+  .footer-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 920px) {
   .nav-primary {
     display: none;
   }
@@ -31,7 +31,8 @@
   }
 
   .results-layout,
-  .checkout-split {
+  .checkout-split,
+  .experience-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -55,8 +56,6 @@
   .op-sidebar {
     flex-direction: row;
     overflow-x: auto;
-    border-right: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   }
 
   .op-nav-item {
@@ -80,12 +79,29 @@
     width: min(var(--container-max), 100% - var(--sp-4));
   }
 
-  .hero-backdrop {
-    padding: var(--sp-8) 0 var(--sp-6);
+  .hero-scenic {
+    min-height: 360px;
+    padding: var(--sp-10) 0 88px;
+  }
+
+  .search-float-wrap {
+    margin-top: -52px;
+  }
+
+  .search-float-panel {
+    padding: var(--sp-4);
   }
 
   .search-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .btn-swap {
+    justify-self: center;
+  }
+
+  .search-row .field-submit .btn {
+    width: 100%;
   }
 
   .trip-card {
@@ -98,7 +114,7 @@
   }
 
   .kpi-grid,
-  .grid-4 {
+  .footer-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -135,6 +151,10 @@
   .op-content {
     padding: var(--sp-4);
   }
+
+  .offer-card {
+    flex: 0 0 280px;
+  }
 }
 
 @media (max-width: 440px) {
@@ -157,5 +177,9 @@
 
   .stepper {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .search-row .field-submit .btn {
+    width: 100%;
   }
 }

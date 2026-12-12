@@ -1,4 +1,4 @@
-/* Multi-Page Passenger Navigation, Separated Operator & Conductor Workspaces, Profile Dropdown */
+/* Multi-Page Navigation, Scroll Header Shadow, Section Anchor Jump, Profile Dropdown */
 (function (window) {
   let activeRole = "passenger";
   let activePassengerPage = "home";
@@ -18,9 +18,9 @@
     });
 
     const headerPassenger = document.getElementById("passenger-nav-block");
-    if (headerPassenger) {
-      headerPassenger.classList.toggle("hidden", activeRole !== "passenger");
-    }
+    const headerBookingsBtn = document.getElementById("header-mybookings-btn");
+    if (headerPassenger) headerPassenger.classList.toggle("hidden", activeRole !== "passenger");
+    if (headerBookingsBtn) headerBookingsBtn.classList.toggle("hidden", activeRole !== "passenger");
 
     const roleSelect = document.getElementById("workspace-role-select");
     const mobileRoleSelect = document.getElementById("mobile-role-select");
@@ -30,16 +30,12 @@
     closeDropdowns();
     closeMobileDrawer();
 
-    if (activeRole === "operator" && window.SeatDeskDashboard) {
-      window.SeatDeskDashboard.refreshOperator();
-    }
-    if (activeRole === "conductor" && window.SeatDeskDashboard) {
-      window.SeatDeskDashboard.refreshConductor();
-    }
+    if (activeRole === "operator" && window.SeatDeskDashboard) window.SeatDeskDashboard.refreshOperator();
+    if (activeRole === "conductor" && window.SeatDeskDashboard) window.SeatDeskDashboard.refreshConductor();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function switchPassengerPage(pageName) {
+  function switchPassengerPage(pageName, scrollTargetId) {
     if (activeRole !== "passenger") switchRoleView("passenger");
     activePassengerPage = pageName || "home";
 
@@ -57,11 +53,23 @@
 
     const navBtns = document.querySelectorAll("[data-nav-page]");
     for (let j = 0; j < navBtns.length; j += 1) {
-      navBtns[j].classList.toggle("active", navBtns[j].getAttribute("data-nav-page") === activePassengerPage);
+      const pAttr = navBtns[j].getAttribute("data-nav-page");
+      const hasScroll = navBtns[j].hasAttribute("data-scroll-to");
+      navBtns[j].classList.toggle("active", !hasScroll && pAttr === activePassengerPage);
     }
 
     closeDropdowns();
     closeMobileDrawer();
+
+    if (scrollTargetId) {
+      const target = document.getElementById(scrollTargetId);
+      if (target) {
+        window.setTimeout(function () {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 60);
+        return;
+      }
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -98,17 +106,33 @@
   }
 
   function initNavigation() {
-    // Top passenger nav + drawer nav buttons
+    // Sticky navbar scroll shadow
+    const topbar = document.querySelector(".topbar");
+    if (topbar) {
+      window.addEventListener("scroll", function () {
+        topbar.classList.toggle("is-scrolled", window.scrollY > 12);
+      }, { passive: true });
+    }
+
+    // Navigation page buttons (with optional anchor scrolling e.g. Offers)
     const navBtns = document.querySelectorAll("[data-nav-page]");
     for (let i = 0; i < navBtns.length; i += 1) {
       navBtns[i].addEventListener("click", function (evt) {
         const targetPage = evt.currentTarget.getAttribute("data-nav-page");
-        switchPassengerPage(targetPage);
-        document.dispatchEvent(new CustomEvent("seatdesk:page-changed", { detail: { page: targetPage } }));
+        const scrollId = evt.currentTarget.getAttribute("data-scroll-to");
+        switchPassengerPage(targetPage, scrollId);
       });
     }
 
-    // Operator sidebar tabs
+    // Footer workspace buttons
+    const roleBtns = document.querySelectorAll("[data-switch-role]");
+    for (let r = 0; r < roleBtns.length; r += 1) {
+      roleBtns[r].addEventListener("click", function (evt) {
+        switchRoleView(evt.currentTarget.getAttribute("data-switch-role"));
+      });
+    }
+
+    // Operator tabs
     const opTabs = document.querySelectorAll(".op-nav-item[data-op-tab]");
     for (let k = 0; k < opTabs.length; k += 1) {
       opTabs[k].addEventListener("click", function (evt) {
@@ -116,7 +140,7 @@
       });
     }
 
-    // Role selectors (desktop & mobile drawer)
+    // Role selectors
     const roleSelect = document.getElementById("workspace-role-select");
     const mobileRoleSelect = document.getElementById("mobile-role-select");
     [roleSelect, mobileRoleSelect].forEach(function (sel) {
@@ -127,18 +151,18 @@
       }
     });
 
-    // Mobile drawer toggle
+    // Mobile drawer
     const mobileBtn = document.getElementById("mobile-menu-btn");
     const mobileDrawer = document.getElementById("mobile-nav-drawer");
     if (mobileBtn && mobileDrawer) {
       mobileBtn.addEventListener("click", function () {
-        const open = !mobileDrawer.classList.contains("hidden");
-        mobileDrawer.classList.toggle("hidden", open);
-        mobileBtn.setAttribute("aria-expanded", String(!open));
+        const isHidden = mobileDrawer.classList.contains("hidden");
+        mobileDrawer.classList.toggle("hidden", !isHidden);
+        mobileBtn.setAttribute("aria-expanded", String(isHidden));
       });
     }
 
-    // Profile dropdown menu
+    // Profile dropdown
     const profTrig = document.getElementById("profile-dropdown-trigger");
     const profMenu = document.getElementById("profile-dropdown-menu");
     if (profTrig && profMenu) {
@@ -152,18 +176,14 @@
 
     document.addEventListener("click", function (evt) {
       const wrap = document.getElementById("profile-dropdown-wrap");
-      if (wrap && !wrap.contains(evt.target)) {
-        closeDropdowns();
-      }
+      if (wrap && !wrap.contains(evt.target)) closeDropdowns();
     });
 
     document.addEventListener("keydown", function (evt) {
       if (evt.key === "Escape") {
         closeDropdowns();
         const modals = document.querySelectorAll(".modal-backdrop:not(.hidden)");
-        for (let m = 0; m < modals.length; m += 1) {
-          modals[m].classList.add("hidden");
-        }
+        for (let m = 0; m < modals.length; m += 1) modals[m].classList.add("hidden");
       }
     });
   }
