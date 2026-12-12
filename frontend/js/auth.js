@@ -1,169 +1,235 @@
-/* Authentication Panel Controller: Email/Password JWT, Sign Up, and Provider Status */
+/* Authentication Controller: JWT Session, Robust Validation, Health Check, Provider Status */
 (function (window) {
   const TOKEN_KEY = "seatdesk_token";
   let currentUser = null;
-  let onAuthChanged = null;
-
-  function setMessage(text, variant) {
-    const msgEl = document.getElementById("message");
-    if (!msgEl) return;
-    msgEl.textContent = text;
-    msgEl.classList.remove("is-error", "is-success");
-    if (variant === "error") msgEl.classList.add("is-error");
-    if (variant === "success") msgEl.classList.add("is-success");
-  }
 
   function getToken() {
-    try {
-      return localStorage.getItem(TOKEN_KEY);
-    } catch (_err) {
-      return null;
-    }
+    return localStorage.getItem(TOKEN_KEY);
   }
 
   function setToken(token) {
-    try {
+    if (token) {
       localStorage.setItem(TOKEN_KEY, token);
-    } catch (_err) {
-      // Ignore storage errors.
-    }
-  }
-
-  function clearToken() {
-    try {
+    } else {
       localStorage.removeItem(TOKEN_KEY);
-    } catch (_err) {
-      // Ignore storage errors.
     }
   }
 
-  function updateSessionUI() {
+  function showAuthTab(tabName) {
+    const tabs = document.querySelectorAll(".auth-tab");
+    const panels = document.querySelectorAll(".auth-tab-panel");
+    for (let i = 0; i < tabs.length; i += 1) {
+      tabs[i].classList.toggle("active", tabs[i].getAttribute("data-auth-tab") === tabName);
+    }
+    for (let j = 0; j < panels.length; j += 1) {
+      panels[j].classList.toggle("hidden", panels[j].getAttribute("data-auth-panel") !== tabName);
+    }
+  }
+
+  function setMessage(text, variant) {
+    const msgEl = document.getElementById("message");
+    if (msgEl) {
+      msgEl.textContent = text;
+      msgEl.classList.remove("is-error", "is-success");
+      if (variant === "error") msgEl.classList.add("is-error");
+      if (variant === "success") msgEl.classList.add("is-success");
+    }
+  }
+
+  function setAuthNote(elementId, text, variant) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    el.textContent = text;
+    el.classList.remove("is-error", "is-success");
+    if (variant === "error") el.classList.add("is-error");
+    if (variant === "success") el.classList.add("is-success");
+  }
+
+  function updateNavbarState() {
     const badge = document.getElementById("nav-user-badge");
-    const loginNavBtn = document.getElementById("nav-login-btn");
-    const signupNavBtn = document.getElementById("nav-signup-btn");
-    const logoutNavBtn = document.getElementById("nav-logout-btn");
+    const logoutBtn = document.getElementById("nav-logout-btn");
+    const loginOpenBtn = document.getElementById("nav-login-btn");
+    const signupOpenBtn = document.getElementById("nav-signup-btn");
+    const opGreeting = document.getElementById("operator-greeting");
 
     if (currentUser) {
       if (badge) {
         badge.textContent = currentUser.full_name + " (" + currentUser.role + ")";
         badge.classList.remove("hidden");
       }
-      if (loginNavBtn) loginNavBtn.classList.add("hidden");
-      if (signupNavBtn) signupNavBtn.classList.add("hidden");
-      if (logoutNavBtn) logoutNavBtn.classList.remove("hidden");
+      if (logoutBtn) logoutBtn.classList.remove("hidden");
+      if (loginOpenBtn) loginOpenBtn.classList.add("hidden");
+      if (signupOpenBtn) signupOpenBtn.classList.add("hidden");
+      if (opGreeting) opGreeting.textContent = "Welcome back, " + currentUser.full_name;
     } else {
-      if (badge) {
-        badge.textContent = "";
-        badge.classList.add("hidden");
-      }
-      if (loginNavBtn) loginNavBtn.classList.remove("hidden");
-      if (signupNavBtn) signupNavBtn.classList.remove("hidden");
-      if (logoutNavBtn) logoutNavBtn.classList.add("hidden");
+      if (badge) badge.classList.add("hidden");
+      if (logoutBtn) logoutBtn.classList.add("hidden");
+      if (loginOpenBtn) loginOpenBtn.classList.remove("hidden");
+      if (signupOpenBtn) signupOpenBtn.classList.remove("hidden");
+      if (opGreeting) opGreeting.textContent = "Operations Desk (Sign In Required)";
     }
   }
 
-  function refreshCurrentUser() {
+  function emitAuthChanged() {
+    document.dispatchEvent(new CustomEvent("seatdesk:auth-changed", { detail: { user: currentUser } }));
+  }
+
+  function refreshCurrentUser(onChange, silentExpiredToast) {
     const token = getToken();
     if (!token) {
       currentUser = null;
-      updateSessionUI();
-      if (onAuthChanged) onAuthChanged(null);
+      updateNavbarState();
+      if (onChange) onChange(null);
+      emitAuthChanged();
       return Promise.resolve(null);
     }
+
     return window.SeatDeskAPI.fetchMe(token)
       .then(function (res) {
-        if (res.ok) {
+        if (res.ok && res.data && res.data.id) {
           currentUser = res.data;
-        } else {
-          currentUser = null;
+          updateNavbarState();
+          if (onChange) onChange(currentUser);
+          emitAuthChanged();
+          return currentUser;
         }
-        updateSessionUI();
-        if (onAuthChanged) onAuthChanged(currentUser);
-        return currentUser;
+        setToken(null);
+        currentUser = null;
+        updateNavbarState();
+        if (!silentExpiredToast && window.SeatDeskUI) {
+          window.SeatDeskUI.toast("Session expired — please sign in again.", "warning");
+        }
+        if (onChange) onChange(null);
+        emitAuthChanged();
+        return null;
       })
       .catch(function () {
         currentUser = null;
-        updateSessionUI();
+        updateNavbarState();
+        if (onChange) onChange(null);
+        emitAuthChanged();
         return null;
       });
   }
 
-  function switchAuthTab(tabName) {
-    const tabs = document.querySelectorAll(".auth-tab");
-    const panels = document.querySelectorAll(".auth-tab-panel");
-    for (let i = 0; i < tabs.length; i += 1) {
-      const name = tabs[i].getAttribute("data-auth-tab");
-      tabs[i].classList.toggle("active", name === tabName);
-    }
-    for (let i = 0; i < panels.length; i += 1) {
-      const panelName = panels[i].getAttribute("data-auth-panel");
-      panels[i].classList.toggle("hidden", panelName !== tabName);
-    }
+  function checkBackendHealth() {
+    const pill = document.getElementById("api-health-pill");
+    if (!pill || !window.SeatDeskAPI) return;
+    window.SeatDeskAPI.fetchHealth()
+      .then(function (res) {
+        pill.classList.remove("is-online", "is-offline");
+        if (res.ok && res.data && res.data.status === "ok") {
+          pill.textContent = "API Online";
+          pill.classList.add("is-online");
+        } else {
+          pill.textContent = "API Degraded";
+          pill.classList.add("is-offline");
+        }
+      })
+      .catch(function () {
+        pill.textContent = "API Unreachable";
+        pill.classList.remove("is-online");
+        pill.classList.add("is-offline");
+      });
   }
 
   function loadProviderStatus() {
-    const statusTarget = document.getElementById("firebase-provider-status");
-    const phoneStatus = document.getElementById("phone-provider-status");
+    const statusEl = document.getElementById("firebase-provider-status");
+    const phoneStatusEl = document.getElementById("phone-provider-status");
+    const googleBtn = document.getElementById("google-signin-btn");
+    const appleBtn = document.getElementById("apple-signin-btn");
+
     window.SeatDeskAPI.fetchAuthProviders()
-      .then(function (info) {
-        const msg = info.firebase_configured
-          ? "Firebase Authentication is configured and active."
-          : "Firebase credentials not configured (" +
-            info.missing_configuration.join(", ") +
-            "). Email/Password JWT sign-in is active; Phone OTP, Google, and Apple require Firebase configuration.";
-        if (statusTarget) statusTarget.textContent = msg;
-        if (phoneStatus) phoneStatus.textContent = msg;
+      .then(function (res) {
+        if (!res.ok) return;
+        const info = res.data;
+        if (info.firebase_configured) {
+          if (statusEl) statusEl.textContent = "Firebase Web Auth configured and ready.";
+          if (phoneStatusEl) phoneStatusEl.textContent = "Firebase Phone OTP ready.";
+        } else {
+          const msg =
+            "Social & OTP sign-in requires configured Firebase credentials (missing: " +
+            (info.missing_configuration || []).join(", ") +
+            "). Use Email + Password sign in.";
+          if (statusEl) statusEl.textContent = msg;
+          if (phoneStatusEl) phoneStatusEl.textContent = msg;
+          if (googleBtn) {
+            googleBtn.addEventListener("click", function () {
+              setAuthNote("firebase-provider-status", msg, "error");
+              if (window.SeatDeskUI) window.SeatDeskUI.toast(msg, "warning");
+            });
+          }
+          if (appleBtn) {
+            appleBtn.addEventListener("click", function () {
+              setAuthNote("firebase-provider-status", msg, "error");
+              if (window.SeatDeskUI) window.SeatDeskUI.toast(msg, "warning");
+            });
+          }
+        }
       })
       .catch(function () {
-        const fallback = "Could not verify optional auth provider status.";
-        if (statusTarget) statusTarget.textContent = fallback;
-        if (phoneStatus) phoneStatus.textContent = fallback;
+        if (statusEl) statusEl.textContent = "Backend health check pending — verify backend server is running.";
       });
   }
 
-  function initAuth(authChangeCallback) {
-    onAuthChanged = authChangeCallback || null;
+  function performLogout(onChange) {
+    window.SeatDeskAPI.logout().catch(function () {});
+    setToken(null);
+    currentUser = null;
+    updateNavbarState();
+    setMessage("Signed out cleanly", "success");
+    if (window.SeatDeskUI) {
+      window.SeatDeskUI.toast("Signed out cleanly", "success");
+    }
+    if (window.SeatDeskNav) {
+      window.SeatDeskNav.switchRoleView("passenger");
+    }
+    if (onChange) onChange(null);
+    emitAuthChanged();
+  }
 
-    const tabs = document.querySelectorAll(".auth-tab");
-    for (let i = 0; i < tabs.length; i += 1) {
-      tabs[i].addEventListener("click", function (event) {
-        switchAuthTab(event.currentTarget.getAttribute("data-auth-tab"));
+  function initAuth(onChange) {
+    checkBackendHealth();
+    loadProviderStatus();
+    refreshCurrentUser(onChange, true);
+
+    const authTabs = document.querySelectorAll(".auth-tab");
+    for (let i = 0; i < authTabs.length; i += 1) {
+      authTabs[i].addEventListener("click", function (event) {
+        showAuthTab(event.currentTarget.getAttribute("data-auth-tab"));
       });
     }
 
-    const navLoginBtn = document.getElementById("nav-login-btn");
-    const navSignupBtn = document.getElementById("nav-signup-btn");
-    const navLogoutBtn = document.getElementById("nav-logout-btn");
-    const opLogoutBtn = document.getElementById("operator-logout-btn");
-
-    if (navLoginBtn) {
-      navLoginBtn.addEventListener("click", function () {
-        if (window.SeatDeskNav) window.SeatDeskNav.switchRole("passenger");
-        switchAuthTab("login");
-        const emailInput = document.getElementById("email");
-        if (emailInput) emailInput.focus();
+    const navLogin = document.getElementById("nav-login-btn");
+    const navSignup = document.getElementById("nav-signup-btn");
+    const navLogout = document.getElementById("nav-logout-btn");
+    const opLogout = document.getElementById("operator-logout-btn");
+    if (navLogin) {
+      navLogin.addEventListener("click", function () {
+        if (window.SeatDeskNav) window.SeatDeskNav.switchRoleView("passenger");
+        showAuthTab("login");
+        const el = document.getElementById("email");
+        if (el) el.focus();
       });
     }
-    if (navSignupBtn) {
-      navSignupBtn.addEventListener("click", function () {
-        if (window.SeatDeskNav) window.SeatDeskNav.switchRole("passenger");
-        switchAuthTab("signup");
-        const nameInput = document.getElementById("reg-full-name");
-        if (nameInput) nameInput.focus();
+    if (navSignup) {
+      navSignup.addEventListener("click", function () {
+        if (window.SeatDeskNav) window.SeatDeskNav.switchRoleView("passenger");
+        showAuthTab("signup");
+        const el = document.getElementById("reg-full-name");
+        if (el) el.focus();
       });
     }
-
-    function handleLogout() {
-      clearToken();
-      currentUser = null;
-      updateSessionUI();
-      setMessage("Signed out of SeatDesk", "success");
-      if (onAuthChanged) onAuthChanged(null);
-      if (window.SeatDeskNav) window.SeatDeskNav.switchRole("passenger");
+    if (navLogout) {
+      navLogout.addEventListener("click", function () {
+        performLogout(onChange);
+      });
     }
-
-    if (navLogoutBtn) navLogoutBtn.addEventListener("click", handleLogout);
-    if (opLogoutBtn) opLogoutBtn.addEventListener("click", handleLogout);
+    if (opLogout) {
+      opLogout.addEventListener("click", function () {
+        performLogout(onChange);
+      });
+    }
 
     const loginForm = document.getElementById("login-form");
     if (loginForm) {
@@ -172,90 +238,109 @@
         const emailVal = (document.getElementById("email").value || "").trim();
         const passwordVal = document.getElementById("password").value || "";
 
-        window.SeatDeskAPI.loginUser(emailVal, passwordVal)
+        if (!emailVal || !passwordVal) {
+          setMessage("Enter both email and password", "error");
+          return;
+        }
+
+        window.SeatDeskAPI.login(emailVal, passwordVal)
           .then(function (res) {
             if (res.ok && res.data && res.data.access_token) {
               setToken(res.data.access_token);
               setMessage("Logged in as " + emailVal, "success");
-              refreshCurrentUser();
-            } else {
-              const detail = res.data && typeof res.data.detail === "string"
-                ? res.data.detail
-                : "Sign in failed";
-              setMessage(detail, "error");
+              return refreshCurrentUser(onChange, false).then(function (user) {
+                if (window.SeatDeskUI && user) {
+                  window.SeatDeskUI.toast("Signed in as " + user.full_name, "success");
+                }
+                if (user && window.SeatDeskNav) {
+                  if (user.role === "operator") window.SeatDeskNav.switchRoleView("operator");
+                  if (user.role === "conductor") window.SeatDeskNav.switchRoleView("conductor");
+                }
+              });
             }
+            const errMsg = window.SeatDeskUI
+              ? window.SeatDeskUI.extractErrorMsg(res.data, "Wrong email or password")
+              : "Wrong email or password";
+            setMessage(errMsg, "error");
+            if (window.SeatDeskUI) window.SeatDeskUI.toast(errMsg, "error");
+            return null;
           })
           .catch(function () {
             setMessage("Could not reach SeatDesk", "error");
+            if (window.SeatDeskUI) window.SeatDeskUI.toast("Could not reach SeatDesk backend API", "error");
           });
       });
     }
 
     const regForm = document.getElementById("register-form");
-    const regFeedback = document.getElementById("register-feedback");
     if (regForm) {
       regForm.addEventListener("submit", function (event) {
         event.preventDefault();
-        const fullName = (document.getElementById("reg-full-name").value || "").trim();
-        const regEmail = (document.getElementById("reg-email").value || "").trim();
-        const regPassword = document.getElementById("reg-password").value || "";
+        const nameVal = (document.getElementById("reg-full-name").value || "").trim();
+        const emailVal = (document.getElementById("reg-email").value || "").trim();
+        const phoneEl = document.getElementById("reg-phone");
+        const phoneVal = phoneEl ? phoneEl.value.trim() : "";
+        const passVal = document.getElementById("reg-password").value || "";
+        const confirmEl = document.getElementById("reg-confirm-password");
+        const confirmVal = confirmEl ? confirmEl.value : passVal;
 
-        window.SeatDeskAPI.registerUser(fullName, regEmail, regPassword)
+        if (!nameVal || !emailVal) {
+          setAuthNote("register-feedback", "Full name and email address are required.", "error");
+          return;
+        }
+        if (passVal.length < 8) {
+          setAuthNote("register-feedback", "Password must be at least 8 characters long.", "error");
+          return;
+        }
+        if (confirmEl && passVal !== confirmVal) {
+          setAuthNote("register-feedback", "Password and confirm password must match.", "error");
+          return;
+        }
+
+        window.SeatDeskAPI.register(nameVal, emailVal, passVal, confirmVal, phoneVal || null)
           .then(function (res) {
             if (res.ok && res.data && res.data.access_token) {
               setToken(res.data.access_token);
-              if (regFeedback) regFeedback.textContent = "Account created and signed in as " + regEmail;
-              setMessage("Logged in as " + regEmail, "success");
-              refreshCurrentUser();
-            } else {
-              const detail = res.data && typeof res.data.detail === "string"
-                ? res.data.detail
-                : "Registration rejected (check password length 8-72 bytes)";
-              if (regFeedback) regFeedback.textContent = detail;
+              setAuthNote("register-feedback", "Passenger account created and signed in!", "success");
+              setMessage("Registered and logged in", "success");
+              if (window.SeatDeskUI) {
+                window.SeatDeskUI.toast("Welcome to SeatDesk! Account created.", "success");
+              }
+              return refreshCurrentUser(onChange, false);
             }
+            const err = window.SeatDeskUI
+              ? window.SeatDeskUI.extractErrorMsg(res.data, "Registration failed")
+              : "Registration failed";
+            setAuthNote("register-feedback", err, "error");
+            setMessage(err, "error");
+            return null;
           })
           .catch(function () {
-            if (regFeedback) regFeedback.textContent = "Could not reach SeatDesk";
+            setAuthNote("register-feedback", "Could not reach SeatDesk", "error");
           });
       });
     }
 
     const phoneForm = document.getElementById("phone-otp-form");
-    const phoneStatus = document.getElementById("phone-provider-status");
     if (phoneForm) {
       phoneForm.addEventListener("submit", function (event) {
         event.preventDefault();
-        if (phoneStatus) {
-          phoneStatus.textContent =
-            "OTP dispatch is disabled because Firebase Phone Auth credentials are not configured in .env. Use Email/Password sign-in.";
-        }
+        setAuthNote(
+          "phone-provider-status",
+          "Phone OTP requires Firebase credentials configured on backend; sign in with Email + Password.",
+          "error"
+        );
       });
     }
-
-    const googleBtn = document.getElementById("google-signin-btn");
-    const appleBtn = document.getElementById("apple-signin-btn");
-    const socialFeedback = document.getElementById("firebase-provider-status");
-
-    function reportUnconfiguredProvider(providerName) {
-      if (socialFeedback) {
-        socialFeedback.textContent =
-          providerName +
-          " sign-in requires configured Firebase credentials (FIREBASE_PROJECT_ID and GOOGLE_APPLICATION_CREDENTIALS). No fake sign-in was simulated.";
-      }
-    }
-
-    if (googleBtn) googleBtn.addEventListener("click", function () { reportUnconfiguredProvider("Google"); });
-    if (appleBtn) appleBtn.addEventListener("click", function () { reportUnconfiguredProvider("Apple"); });
-
-    loadProviderStatus();
-    refreshCurrentUser();
   }
 
   window.SeatDeskAuth = {
     init: initAuth,
     getToken: getToken,
-    getUser: function () { return currentUser; },
+    getUser: function () {
+      return currentUser;
+    },
     refreshUser: refreshCurrentUser,
-    switchTab: switchAuthTab,
+    logout: performLogout,
   };
 })(window);

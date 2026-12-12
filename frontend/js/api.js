@@ -1,257 +1,238 @@
-/* SeatDesk API Client: Base URL from runtime config.js and Fetch Wrappers */
-const API_BASE = String(
-  (window.SEATDESK_CONFIG && window.SEATDESK_CONFIG.API_BASE) || "http://127.0.0.1:8000"
-).replace(/\/+$/, "");
+/* SeatDesk API Communication Layer */
+(function (window) {
+  const configuredBase =
+    (window.SEATDESK_CONFIG && window.SEATDESK_CONFIG.API_BASE) || "http://127.0.0.1:8000";
+  const API_BASE = String(configuredBase).replace(/\/+$/, "");
 
-function buildTripsUrl(origin, destination, maxFare) {
-  const params = [];
-  if (origin) {
-    params.push("origin=" + encodeURIComponent(origin));
+  function apiFetch(path, options) {
+    const opts = options || {};
+    const headers = Object.assign({}, opts.headers || {});
+    if (opts.token) {
+      headers["Authorization"] = "Bearer " + opts.token;
+    }
+    if (opts.json !== undefined) {
+      headers["Content-Type"] = "application/json";
+    }
+    return fetch(API_BASE + path, {
+      method: opts.method || "GET",
+      headers: headers,
+      body: opts.json !== undefined ? JSON.stringify(opts.json) : opts.body,
+    }).then(function (res) {
+      return res
+        .json()
+        .catch(function () {
+          return {};
+        })
+        .then(function (data) {
+          return { ok: res.ok, status: res.status, data: data };
+        });
+    });
   }
-  if (destination) {
-    params.push("destination=" + encodeURIComponent(destination));
+
+  function buildTripsUrl(origin, destination, maxFare, busType) {
+    const url = new URL(API_BASE + "/trips");
+    if (origin) url.searchParams.set("origin", origin);
+    if (destination) url.searchParams.set("destination", destination);
+    if (maxFare) url.searchParams.set("max_fare", maxFare);
+    if (busType) url.searchParams.set("bus_type", busType);
+    return url.toString();
   }
-  if (maxFare) {
-    params.push("max_fare=" + encodeURIComponent(maxFare));
-  }
-  return API_BASE + "/trips" + (params.length ? "?" + params.join("&") : "");
-}
 
-function fetchTrips(origin, destination, maxFare) {
-  const url = buildTripsUrl(origin, destination, maxFare);
-  return fetch(url).then(function (res) {
-    return res.json().then(function (data) {
-      return { ok: res.ok, status: res.status, data: data };
-    });
-  });
-}
-
-function loginUser(email, password) {
-  return fetch(API_BASE + "/auth/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: email, password: password }),
-  }).then(function (res) {
-    return res.json().then(function (data) {
-      return { ok: res.ok, status: res.status, data: data };
-    });
-  });
-}
-
-function registerUser(fullName, email, password) {
-  return fetch(API_BASE + "/auth/register", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ full_name: fullName, email: email, password: password }),
-  }).then(function (res) {
-    return res.json().then(function (data) {
-      return { ok: res.ok, status: res.status, data: data };
-    });
-  });
-}
-
-function fetchMe(token) {
-  return fetch(API_BASE + "/auth/me", {
-    headers: { Authorization: "Bearer " + token },
-  }).then(function (res) {
-    return res.json().then(function (data) {
-      return { ok: res.ok, status: res.status, data: data };
-    });
-  });
-}
-
-function fetchAuthProviders() {
-  return fetch(API_BASE + "/auth/providers").then(function (res) {
-    return res.json();
-  });
-}
-
-function createBooking(tripId, seats, token) {
-  return fetch(API_BASE + "/bookings", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: "Bearer " + token,
+  window.SeatDeskAPI = {
+    API_BASE: API_BASE,
+    buildTripsUrl: buildTripsUrl,
+    fetchHealth: function () {
+      return apiFetch("/health");
     },
-    body: JSON.stringify({ trip_id: tripId, seats: seats }),
-  }).then(function (res) {
-    return res.json().then(function (data) {
-      return { ok: res.ok, status: res.status, data: data };
-    });
-  });
-}
-
-function fetchBookings(token, statusFilter, page, limit) {
-  const params = [];
-  if (statusFilter) params.push("status=" + encodeURIComponent(statusFilter));
-  if (page) params.push("page=" + encodeURIComponent(String(page)));
-  if (limit) params.push("limit=" + encodeURIComponent(String(limit)));
-  const qs = params.length ? "?" + params.join("&") : "";
-  return fetch(API_BASE + "/bookings" + qs, {
-    headers: { Authorization: "Bearer " + token },
-  }).then(function (res) {
-    return res.json().then(function (data) {
-      return { ok: res.ok, status: res.status, data: data };
-    });
-  });
-}
-
-function payBooking(bookingId, token) {
-  return fetch(API_BASE + "/bookings/" + encodeURIComponent(String(bookingId)) + "/pay", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + token },
-  }).then(function (res) {
-    return res.json().then(function (data) {
-      return { ok: res.ok, status: res.status, data: data };
-    });
-  });
-}
-
-function cancelBooking(bookingId, token) {
-  return fetch(API_BASE + "/bookings/" + encodeURIComponent(String(bookingId)) + "/cancel", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + token },
-  }).then(function (res) {
-    return res.json().then(function (data) {
-      return { ok: res.ok, status: res.status, data: data };
-    });
-  });
-}
-
-function updateBookingStatus(bookingId, newStatus, token) {
-  return fetch(API_BASE + "/bookings/" + encodeURIComponent(String(bookingId)) + "/status", {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: "Bearer " + token,
+    register: function (fullName, email, password, confirmPassword, phone) {
+      return apiFetch("/auth/register", {
+        method: "POST",
+        json: {
+          full_name: fullName,
+          email: email,
+          password: password,
+          confirm_password: confirmPassword !== undefined ? confirmPassword : password,
+          phone: phone || null,
+        },
+      });
     },
-    body: JSON.stringify({ status: newStatus }),
-  }).then(function (res) {
-    return res.json().then(function (data) {
-      return { ok: res.ok, status: res.status, data: data };
-    });
-  });
-}
-
-function fetchOperatorSummary(token) {
-  return fetch(API_BASE + "/operator/summary", {
-    headers: { Authorization: "Bearer " + token },
-  }).then(function (res) {
-    return res.json().then(function (data) {
-      return { ok: res.ok, status: res.status, data: data };
-    });
-  });
-}
-
-function releaseStaleHolds(token) {
-  return fetch(API_BASE + "/operator/release-stale-holds", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + token },
-  }).then(function (res) {
-    return res.json().then(function (data) {
-      return { ok: res.ok, status: res.status, data: data };
-    });
-  });
-}
-
-function fetchOperatorBookingsEnriched(token) {
-  return fetch(API_BASE + "/operator/bookings-enriched", {
-    headers: { Authorization: "Bearer " + token },
-  }).then(function (res) {
-    return res.json().then(function (data) {
-      return { ok: res.ok, status: res.status, data: data };
-    });
-  });
-}
-
-function fetchOperatorCustomers(token) {
-  return fetch(API_BASE + "/operator/customers", {
-    headers: { Authorization: "Bearer " + token },
-  }).then(function (res) {
-    return res.json().then(function (data) {
-      return { ok: res.ok, status: res.status, data: data };
-    });
-  });
-}
-
-function fetchConductorManifest(token) {
-  return fetch(API_BASE + "/conductor/manifest", {
-    headers: { Authorization: "Bearer " + token },
-  }).then(function (res) {
-    return res.json().then(function (data) {
-      return { ok: res.ok, status: res.status, data: data };
-    });
-  });
-}
-
-function fetchRoutes() {
-  return fetch(API_BASE + "/routes").then(function (res) {
-    return res.json();
-  });
-}
-
-function fetchRouteTimetable(routeId, opA, opB) {
-  const url =
-    API_BASE +
-    "/routes/" +
-    encodeURIComponent(String(routeId)) +
-    "/timetable?operator_a=" +
-    encodeURIComponent(opA) +
-    "&operator_b=" +
-    encodeURIComponent(opB);
-  return fetch(url).then(function (res) {
-    return res.json().then(function (data) {
-      return { ok: res.ok, status: res.status, data: data };
-    });
-  });
-}
-
-function aiTripSearch(queryText) {
-  return fetch(API_BASE + "/ai/search", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ query: queryText }),
-  }).then(function (res) {
-    return res.json().then(function (data) {
-      return { ok: res.ok, status: res.status, data: data };
-    });
-  });
-}
-
-function searchAdvisories(queryText, topK) {
-  const url =
-    API_BASE +
-    "/advisories/search?q=" +
-    encodeURIComponent(queryText) +
-    "&top_k=" +
-    encodeURIComponent(String(topK || 3));
-  return fetch(url).then(function (res) {
-    return res.json().then(function (data) {
-      return { ok: res.ok, status: res.status, data: data };
-    });
-  });
-}
-
-window.SeatDeskAPI = {
-  API_BASE: API_BASE,
-  buildTripsUrl: buildTripsUrl,
-  fetchTrips: fetchTrips,
-  loginUser: loginUser,
-  registerUser: registerUser,
-  fetchMe: fetchMe,
-  fetchAuthProviders: fetchAuthProviders,
-  createBooking: createBooking,
-  fetchBookings: fetchBookings,
-  payBooking: payBooking,
-  cancelBooking: cancelBooking,
-  updateBookingStatus: updateBookingStatus,
-  fetchOperatorSummary: fetchOperatorSummary,
-  releaseStaleHolds: releaseStaleHolds,
-  fetchOperatorBookingsEnriched: fetchOperatorBookingsEnriched,
-  fetchOperatorCustomers: fetchOperatorCustomers,
-  fetchConductorManifest: fetchConductorManifest,
-  fetchRoutes: fetchRoutes,
-  fetchRouteTimetable: fetchRouteTimetable,
-  aiTripSearch: aiTripSearch,
-  searchAdvisories: searchAdvisories,
-};
+    login: function (email, password) {
+      return apiFetch("/auth/login", {
+        method: "POST",
+        json: { email: email, password: password },
+      });
+    },
+    logout: function () {
+      return apiFetch("/auth/logout", { method: "POST" });
+    },
+    fetchMe: function (token) {
+      return apiFetch("/auth/me", { token: token });
+    },
+    fetchAuthProviders: function () {
+      return apiFetch("/auth/providers");
+    },
+    fetchTrips: function (origin, destination, maxFare, busType) {
+      return fetch(buildTripsUrl(origin, destination, maxFare, busType)).then(function (res) {
+        return res.json();
+      });
+    },
+    recommendTrips: function (payload) {
+      return apiFetch("/trips/recommend", { method: "POST", json: payload });
+    },
+    fetchTripDetails: function (tripId) {
+      return apiFetch("/trips/" + tripId + "/details");
+    },
+    fetchTripSeats: function (tripId) {
+      return apiFetch("/trips/" + tripId + "/seats");
+    },
+    fetchOperators: function () {
+      return apiFetch("/operators");
+    },
+    fetchDisruptions: function (includeResolved) {
+      const qs = includeResolved ? "?include_resolved=true" : "";
+      return apiFetch("/disruptions" + qs);
+    },
+    quoteBooking: function (tripId, seats, seatCodes) {
+      return apiFetch("/bookings/quote", {
+        method: "POST",
+        json: { trip_id: tripId, seats: seats, seat_codes: seatCodes || null },
+      });
+    },
+    createBooking: function (tripId, seats, token, extras) {
+      const body = Object.assign({ trip_id: tripId, seats: seats }, extras || {});
+      return apiFetch("/bookings", { method: "POST", token: token, json: body });
+    },
+    fetchBookings: function (token, statusFilter, page, limit) {
+      const params = new URLSearchParams();
+      params.set("page", String(page || 1));
+      params.set("limit", String(limit || 20));
+      if (statusFilter) params.set("status", statusFilter);
+      return apiFetch("/bookings?" + params.toString(), { token: token });
+    },
+    fetchBookingsEnriched: function (token) {
+      return apiFetch("/bookings/enriched", { token: token });
+    },
+    payBooking: function (bookingId, token) {
+      return apiFetch("/bookings/" + bookingId + "/pay", { method: "POST", token: token });
+    },
+    initiatePayment: function (bookingId, paymentMethod, token) {
+      return apiFetch("/payments/initiate", {
+        method: "POST",
+        token: token,
+        json: { booking_id: bookingId, payment_method: paymentMethod || "upi_mock" },
+      });
+    },
+    confirmPayment: function (txId, simulateOutcome, failureReason, token) {
+      return apiFetch("/payments/" + txId + "/confirm", {
+        method: "POST",
+        token: token,
+        json: { simulate_outcome: simulateOutcome || "success", failure_reason: failureReason || null },
+      });
+    },
+    fetchPaymentHistory: function (token) {
+      return apiFetch("/payments/history", { token: token });
+    },
+    fetchBoardingPass: function (bookingId, token) {
+      return apiFetch("/bookings/" + bookingId + "/boarding-pass", { token: token });
+    },
+    recoverBooking: function (bookingId, action, alternativeTripId, token) {
+      return apiFetch("/bookings/" + bookingId + "/recover", {
+        method: "POST",
+        token: token,
+        json: { action: action, alternative_trip_id: alternativeTripId || null },
+      });
+    },
+    updateBookingStatus: function (bookingId, nextStatus, token) {
+      return apiFetch("/bookings/" + bookingId + "/status", {
+        method: "PATCH",
+        token: token,
+        json: { status: nextStatus },
+      });
+    },
+    cancelBooking: function (bookingId, token) {
+      return apiFetch("/bookings/" + bookingId + "/cancel", { method: "POST", token: token });
+    },
+    fetchOperatorSummary: function (token) {
+      return apiFetch("/operator/summary", { token: token });
+    },
+    fetchOperatorAnalytics: function (token) {
+      return apiFetch("/operator/analytics", { token: token });
+    },
+    fetchOperatorBookingsEnriched: function (token) {
+      return apiFetch("/operator/bookings-enriched", { token: token });
+    },
+    fetchOperatorCustomers: function (token) {
+      return apiFetch("/operator/customers", { token: token });
+    },
+    releaseStaleHolds: function (token) {
+      return apiFetch("/operator/release-stale-holds", { method: "POST", token: token });
+    },
+    createOperatorTrip: function (payload, token) {
+      return apiFetch("/operator/trips", { method: "POST", token: token, json: payload });
+    },
+    fetchOperatorDisruptions: function (token) {
+      return apiFetch("/operator/disruptions", { token: token });
+    },
+    createOperatorDisruption: function (payload, token) {
+      return apiFetch("/operator/disruptions", { method: "POST", token: token, json: payload });
+    },
+    resolveOperatorDisruption: function (disruptionId, token) {
+      return apiFetch("/operator/disruptions/" + disruptionId + "/resolve", {
+        method: "PATCH",
+        token: token,
+      });
+    },
+    fetchConductorManifest: function (token) {
+      return apiFetch("/conductor/manifest", { token: token });
+    },
+    verifyBoardingPass: function (boardingToken, token) {
+      return apiFetch("/conductor/verify-pass", {
+        method: "POST",
+        token: token,
+        json: { boarding_token: boardingToken },
+      });
+    },
+    fetchRoutes: function () {
+      return fetch(API_BASE + "/routes").then(function (res) {
+        return res.json();
+      });
+    },
+    fetchRouteTimetable: function (routeId, opA, opB) {
+      const params = new URLSearchParams({ operator_a: opA, operator_b: opB });
+      return apiFetch("/routes/" + routeId + "/timetable?" + params.toString());
+    },
+    aiTripSearch: function (query) {
+      return apiFetch("/ai/search", { method: "POST", json: { query: query } });
+    },
+    searchAdvisories: function (q, topK) {
+      const params = new URLSearchParams({ q: q, top_k: String(topK || 3) });
+      return apiFetch("/advisories/search?" + params.toString());
+    },
+    askCompanion: function (question, token) {
+      return apiFetch("/companion/ask", {
+        method: "POST",
+        token: token || undefined,
+        json: { question: question },
+      });
+    },
+    fetchProfile: function (token) {
+      return apiFetch("/profile", { token: token });
+    },
+    updateProfile: function (payload, token) {
+      return apiFetch("/profile", { method: "PUT", token: token, json: payload });
+    },
+    changePassword: function (currentPassword, newPassword, token) {
+      return apiFetch("/profile/password", {
+        method: "PATCH",
+        token: token,
+        json: { current_password: currentPassword, new_password: newPassword },
+      });
+    },
+    fetchTickets: function (token) {
+      return apiFetch("/tickets", { token: token });
+    },
+    createTicket: function (payload, token) {
+      return apiFetch("/tickets", { method: "POST", token: token, json: payload });
+    },
+  };
+})(window);

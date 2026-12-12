@@ -40,14 +40,14 @@ SeatDesk/
 │   ├── .python-version          # Python 3.11.9 runtime pin for Render
 │   ├── .env.example             # Development environment template
 │   ├── sql/reports.sql          # Analytical SQL reports R1-R5
-│   ├── services/                # Business logic: trips, bookings (row locking), refunds, async notifications
-│   ├── routers/                 # FastAPI routers: auth, trips, bookings, operator, assistant
+│   ├── services/                # Business logic: trips, bookings, refunds, seat, boarding, payment, disruption, intelligence, notifications
+│   ├── routers/                 # FastAPI routers: auth, profile, trips, bookings, operator, assistant
 │   └── tests/                   # Automated pytest suites (DB, W01-W28, Part C, security, deployment)
 ├── frontend/
 │   ├── index.html               # Multi-role SPA markup (Passenger, Operator, Conductor)
 │   ├── vercel.json              # Vercel static deployment headers
 │   ├── css/                     # Modular CSS (style, components, dashboard, animations, responsive)
-│   ├── js/                      # config.js (API_BASE) + api.js + auth/dashboard/theme/language/navigation/app
+│   ├── js/                      # config.js, theme-init.js, ui.js, api.js, theme.js, language.js, navigation.js, auth.js, seatmap.js, dashboard.js, app.js
 │   └── assets/icons/            # SVG logo mark
 ├── docs/
 │   ├── ARCHITECTURE.md          # System design & architecture decisions
@@ -59,12 +59,13 @@ SeatDesk/
 ```
 
 ## 5. Database Design & Relationships
-SeatDesk uses five normalized relational tables in `backend/models.py`:
+SeatDesk preserves the five normalized Part-A tables (`users`, `routes`, `trips`, `bookings`, `ledger`) and extends `backend/models.py` with seven non-breaking product tables:
 1. **`users`**: `id` (PK), `email` (`String(255)`, unique, not null), `password_hash` (`String(255)`, not null), `full_name` (`String(100)`, not null), `role` (`String(20)`, default `'passenger'`, checked `passenger | operator | conductor`).
 2. **`routes`**: `id` (PK), `origin` (`String(50)`), `destination` (`String(50)`), `distance_km` (`Integer`).
 3. **`trips`**: `id` (PK), `route_id` (FK -> `routes.id`), `operator` (`String(50)`), `departure_at` (`String(19)`, `YYYY-MM-DD HH:MM:SS`), `bus_type` (`String(20)`), `fare_inr` (`Integer`), `total_seats` (`Integer`).
 4. **`bookings`**: `id` (PK), `trip_id` (FK -> `trips.id`), `passenger_id` (FK -> `users.id`), `seats` (`Integer`), `amount_inr` (`Integer`), `status` (`String(20)`, default `'held'`), `created_at` (`String(19)`).
 5. **`ledger`**: `id` (PK), `booking_id` (FK -> `bookings.id`), `entry_type` (`String(10)`, `charge | refund`), `amount_inr` (`Integer`).
+6. **`passenger_preferences`** (`user_id` PK/FK), **`operator_profiles`** (synthetic fleet metadata), **`seat_allocations`** (seat-level reservations preventing double booking), **`booking_metadata`** (itemized fare breakdown, boarding/dropping stops, passenger manifest JSON, HMAC boarding token), **`disruption_events`** (simulated/operator advisories), **`payment_transactions`** (mock payment channel audit trail), and **`support_tickets`** (Help Centre inquiries/feedback).
 
 **Seat Availability Rule:** `seats_left = total_seats - SUM(seats)` across bookings where `status != 'cancelled'`.
 

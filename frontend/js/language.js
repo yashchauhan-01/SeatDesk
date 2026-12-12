@@ -1,22 +1,24 @@
 /* Centralized English / Hindi Translation Dictionary and Language Switcher */
 (function (window) {
-  const LANG_KEY = "seatdesk_lang";
+  const STORAGE_KEY = "seatdesk_lang";
 
   const TRANSLATIONS = {
     en: {
       "nav.home": "Home",
+      "nav.planner": "Smart Planner",
       "nav.search": "Search Buses",
-      "nav.bookings": "My Bookings",
-      "nav.help": "Help",
-      "nav.login": "Login",
+      "nav.bookings": "My Journeys",
+      "nav.profile": "Profile",
+      "nav.help": "Help Centre",
+      "nav.login": "Sign In",
       "nav.signup": "Sign Up",
       "nav.logout": "Log Out",
       "role.passenger": "Passenger",
       "role.operator": "Operator Desk",
       "role.conductor": "Conductor",
-      "hero.badge": "Intercity Corridor Desk · Verified Synthetic Dataset",
+      "hero.badge": "Travel Smarter. Arrive Better.",
       "hero.title": "Your Journey Begins With The Right Seat.",
-      "hero.subtitle": "Discover comfortable journeys, compare buses and reserve your seat with confidence.",
+      "hero.subtitle": "Discover intelligent intercity recommendations, inspect seat comfort maps, verify transparent fares, and manage every disruption cleanly.",
       "search.origin": "From",
       "search.destination": "To",
       "search.maxFare": "Max Fare (INR)",
@@ -28,95 +30,89 @@
       "auth.tabPhone": "Phone OTP",
       "auth.tabSocial": "Social",
       "auth.email": "Email Address",
-      "auth.password": "Password",
       "auth.fullName": "Full Name",
+      "auth.phone": "Phone (Optional)",
+      "auth.password": "Password",
+      "auth.confirmPassword": "Confirm Password",
       "auth.loginBtn": "Sign In to SeatDesk",
       "auth.signupBtn": "Create Passenger Account",
+      "planner.title": "Smart Journey Intelligence",
+      "planner.subtitle": "Transparent multi-factor trip scoring with comfort, fare, and reliability context (synthetic metrics clearly labelled).",
       "results.title": "Available Intercity Buses",
       "results.subtitle": "Upcoming trips departing on or after desk clock 2026-12-01 09:00",
-      "ai.title": "AI Trip & Policy Assistant",
-      "ai.subtitle": "Ask in plain English or search passenger travel advisories.",
-      "bookings.title": "My Bookings & Payments",
-      "bookings.subtitle": "Pay held reservations (dummy simulation) or cancel with corridor refund rules.",
+      "companion.title": "Smart Travel Companion & Policy Desk",
+      "companion.subtitle": "Ask natural questions about trips, booking disruption alerts, or corridor policies.",
+      "bookings.title": "My Journeys, Payments & Boarding Passes",
+      "bookings.subtitle": "Inspect fare breakdowns, open digital boarding passes, recover disrupted trips, or cancel.",
       "routes.title": "Popular Intercity Corridors",
-      "why.title": "Why Choose SeatDesk",
-      "how.title": "How Booking Works",
-      "benefits.title": "Passenger Benefits",
+      "trust.title": "Operator Fleet & Trust Directory",
+      "trust.subtitle": "Synthetic operator profiles combined with real database trip fulfillment metrics.",
+      "profile.title": "Passenger Profile & Travel Preferences",
+      "help.title": "Help Centre & Support Tickets",
       "op.title": "Operations Command Center",
-      "op.kpiRevenue": "Total Earnings",
-      "op.kpiBookings": "Active & Total Bookings",
-      "op.kpiDepartures": "Successful Departures",
       "op.releaseHolds": "Release Stale Holds (>15m)",
-      "cond.title": "Conductor Boarding Console",
-      "cond.subtitle": "Large touch controls to mark passengers boarded and completed."
+      "cond.title": "Conductor Mobile Boarding Gate",
+      "cond.subtitle": "Validate HMAC boarding tokens cleanly and prevent duplicate boarding scans.",
     },
     hi: {
       "nav.home": "होम",
-      "nav.search": "बस खोजें",
-      "nav.bookings": "मेरी बुकिंग",
-      "nav.help": "सहायता",
+      "nav.planner": "स्मार्ट प्लानर",
+      "nav.search": "बसें खोजें",
+      "nav.bookings": "मेरी यात्राएँ",
+      "nav.profile": "प्रोफ़ाइल",
+      "nav.help": "सहायता केंद्र",
       "nav.login": "लॉग इन",
       "nav.signup": "साइन अप",
       "nav.logout": "लॉग आउट",
       "role.passenger": "यात्री",
       "role.operator": "ऑपरेटर डेस्क",
       "role.conductor": "कंडक्टर",
-      "hero.badge": "इंटरसिटी कॉरिडोर डेस्क · सत्यापित डेमो डेटा",
-      "hero.title": "आपकी यात्रा की शुरुआत सही सीट के साथ होती है।",
-      "hero.subtitle": "आरामदायक यात्राएं खोजें, बसों की तुलना करें और भरोसे के साथ अपनी सीट आरक्षित करें।",
+      "hero.badge": "समझदारी से यात्रा करें। बेहतर पहुँचें।",
+      "hero.title": "आपकी यात्रा की शुरुआत सही सीट से होती है।",
+      "hero.subtitle": "स्मार्ट बस सुझाव देखें, सीट लेआउट चुनें, पारदर्शी किराया समझें और यात्रा बदलाव आसानी से प्रबंधित करें।",
       "search.origin": "कहाँ से",
       "search.destination": "कहाँ तक",
       "search.maxFare": "अधिकतम किराया (INR)",
       "search.date": "यात्रा तिथि",
       "search.submit": "बसें खोजें",
-      "search.clear": "रीसेट करें",
-      "auth.tabLogin": "साइन इन",
-      "auth.tabSignup": "साइन अप",
+      "search.clear": "साफ़ करें",
+      "auth.tabLogin": "लॉग इन",
+      "auth.tabSignup": "नया खाता",
       "auth.tabPhone": "फ़ोन OTP",
       "auth.tabSocial": "सोशल",
       "auth.email": "ईमेल पता",
-      "auth.password": "पासवर्ड",
       "auth.fullName": "पूरा नाम",
-      "auth.loginBtn": "SeatDesk में साइन इन करें",
-      "auth.signupBtn": "यात्री खाता बनाएं",
+      "auth.phone": "फ़ोन (वैकल्पिक)",
+      "auth.password": "पासवर्ड",
+      "auth.confirmPassword": "पासवर्ड पुष्टि",
+      "auth.loginBtn": "SeatDesk में लॉग इन करें",
+      "auth.signupBtn": "यात्री खाता बनाएँ",
+      "planner.title": "स्मार्ट यात्रा इंटेलिजेंस",
+      "planner.subtitle": "किराया, समय, आराम और विश्वसनीयता के आधार पर स्पष्ट अनुशंसाएँ (सिंथेटिक मेट्रिक्स स्पष्ट रूप से चिह्नित)।",
       "results.title": "उपलब्ध इंटरसिटी बसें",
-      "results.subtitle": "डेस्क समय 2026-12-01 09:00 के बाद प्रस्थान करने वाली बसें",
-      "ai.title": "AI यात्रा और नीति सहायक",
-      "ai.subtitle": "साधारण वाक्य में बस खोजें या यात्री नीतियाँ देखें।",
-      "bookings.title": "मेरी बुकिंग और भुगतान",
-      "bookings.subtitle": "होल्ड की गई सीट का डेमो भुगतान करें या रिफंड नियमों के साथ रद्द करें।",
+      "results.subtitle": "2026-12-01 09:00 के बाद प्रस्थान करने वाली आगामी बसें",
+      "companion.title": "स्मार्ट ट्रैवल साथी और नीति सहायता",
+      "companion.subtitle": "यात्रा खोज, रद्द करने के नियम या व्यवधान अलर्ट के बारे में प्रश्न पूछें।",
+      "bookings.title": "मेरी यात्राएँ, भुगतान और बोर्डिंग पास",
+      "bookings.subtitle": "किराया विवरण, डिजिटल बोर्डिंग पास, व्यवधान रिकवरी या बुकिंग रद्दीकरण देखें।",
       "routes.title": "लोकप्रिय इंटरसिटी रूट",
-      "why.title": "SeatDesk क्यों चुनें",
-      "how.title": "बुकिंग कैसे काम करती है",
-      "benefits.title": "यात्री लाभ",
+      "trust.title": "ऑपरेटर फ़्लीट और विश्वसनीयता निर्देशिका",
+      "trust.subtitle": "डेटाबेस पूर्ति आँकड़ों के साथ सिंथेटिक ऑपरेटर प्रोफ़ाइल।",
+      "profile.title": "यात्री प्रोफ़ाइल और पसंद",
+      "help.title": "सहायता केंद्र और सपोर्ट टिकट",
       "op.title": "ऑपरेशंस कमांड सेंटर",
-      "op.kpiRevenue": "कुल आय",
-      "op.kpiBookings": "कुल और सक्रिय बुकिंग",
-      "op.kpiDepartures": "सफल प्रस्थान",
-      "op.releaseHolds": "पुराने होल्ड रिलीज़ करें (>15m)",
-      "cond.title": "कंडक्टर बोर्डिंग कंसोल",
-      "cond.subtitle": "यात्रियों को बोर्ड और पूर्ण चिह्नित करने के लिए बड़े टच बटन।"
-    }
+      "op.releaseHolds": "पुराने होल्ड मुक्त करें (>15m)",
+      "cond.title": "कंडक्टर मोबाइल बोर्डिंग गेट",
+      "cond.subtitle": "डिजिटल बोर्डिंग टोकन सत्यापित करें और दोहरी बोर्डिंग रोकें।",
+    },
   };
 
-  function getLang() {
-    try {
-      const saved = localStorage.getItem(LANG_KEY);
-      return saved === "hi" ? "hi" : "en";
-    } catch (_err) {
-      return "en";
-    }
-  }
-
   function applyLanguage(lang) {
-    const valid = lang === "hi" ? "hi" : "en";
-    document.documentElement.setAttribute("lang", valid);
-    try {
-      localStorage.setItem(LANG_KEY, valid);
-    } catch (_err) {
-      // Ignore storage errors.
-    }
-    const dict = TRANSLATIONS[valid];
+    const code = TRANSLATIONS[lang] ? lang : "en";
+    const dict = TRANSLATIONS[code];
+    document.documentElement.setAttribute("lang", code);
+    localStorage.setItem(STORAGE_KEY, code);
+
     const nodes = document.querySelectorAll("[data-i18n]");
     for (let i = 0; i < nodes.length; i += 1) {
       const key = nodes[i].getAttribute("data-i18n");
@@ -124,30 +120,30 @@
         nodes[i].textContent = dict[key];
       }
     }
-    const toggleBtn = document.getElementById("lang-toggle");
-    if (toggleBtn) {
-      toggleBtn.textContent = valid === "hi" ? "EN / हिं" : "हिं / EN";
-      toggleBtn.setAttribute("aria-pressed", valid === "hi" ? "true" : "false");
+
+    const langBtn = document.getElementById("lang-toggle");
+    if (langBtn) {
+      langBtn.textContent = code === "en" ? "हिन्दी / EN" : "English / हिं";
+      langBtn.setAttribute("aria-pressed", String(code === "hi"));
     }
   }
 
   function initLanguage() {
-    applyLanguage(getLang());
-    const toggleBtn = document.getElementById("lang-toggle");
-    if (toggleBtn) {
-      toggleBtn.addEventListener("click", function () {
-        applyLanguage(getLang() === "en" ? "hi" : "en");
+    const saved = localStorage.getItem(STORAGE_KEY) || "en";
+    applyLanguage(saved);
+
+    const langBtn = document.getElementById("lang-toggle");
+    if (langBtn) {
+      langBtn.addEventListener("click", function () {
+        const next = localStorage.getItem(STORAGE_KEY) === "hi" ? "en" : "hi";
+        applyLanguage(next);
       });
     }
   }
 
   window.SeatDeskLang = {
+    TRANSLATIONS: TRANSLATIONS,
+    applyLanguage: applyLanguage,
     init: initLanguage,
-    apply: applyLanguage,
-    get: getLang,
-    t: function (key) {
-      const dict = TRANSLATIONS[getLang()] || TRANSLATIONS.en;
-      return dict[key] || TRANSLATIONS.en[key] || key;
-    }
   };
 })(window);

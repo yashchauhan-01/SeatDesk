@@ -1,7 +1,11 @@
-# SeatDesk — Intercity Bus Seat-Inventory & Booking Platform
+# SeatDesk — Intelligent Intercity Mobility & Bus Booking Platform
+
+> **Tagline:** *Travel Smarter. Arrive Better.*
 
 ## 1. Project Title and Introduction
-**SeatDesk** is a full-stack, role-based intercity bus seat-inventory, reservation, and corridor operations platform. It consists of a Python/FastAPI REST API (`backend/`), a SQLAlchemy 2.x relational database compatible with both Supabase PostgreSQL (production) and SQLite (local development and automated tests), a standard-library algorithms and offline/optional AI assistant layer, and a zero-framework vanilla HTML5/CSS3/JavaScript browser client (`frontend/`).
+**SeatDesk** is an intelligent intercity mobility, seat-inventory, and corridor operations platform built with Python/FastAPI (`backend/`), SQLAlchemy 2.x (compatible with both Supabase PostgreSQL and local SQLite), and a zero-framework vanilla HTML5/CSS3/JavaScript web application (`frontend/`).
+
+Beyond standard reservation CRUD, SeatDesk provides **Smart Journey Intelligence** (multi-factor trip scoring and explanations), **Interactive Seat Comfort Maps** (Lower/Upper sleeper and 2+2 seater decks with seat-level locking), a **Fare Transparency Engine** (itemized base fare, seat fee, tax, fee, and comparison tray), a **Journey Disruption & Recovery System**, a **Simulated Multi-Channel Mock Payment Flow**, and **HMAC-SHA256 Signed Digital Boarding Passes** verified on the Conductor Gate.
 
 All routes, operators, trip timings, and transactions in the seed dataset are synthetic and fictional, evaluated deterministically against a fixed desk clock (`DESK_NOW = "2026-12-01 09:00:00"`).
 
@@ -41,12 +45,17 @@ The application separates presentation (`frontend/`), API routing (`backend/rout
 ---
 
 ## 6. Features
-- **Trip Search & Seat Inventory:** Case-insensitive exact corridor filtering (`origin`, `destination`, `bus_type`), max fare filtering, pagination, and live remaining-seat computation.
-- **Booking Lifecycle & Dummy Payment:** Hold 1–6 seats (server-computed `amount_inr`), simulate payment (`held -> confirmed` + `charge` ledger row), and cancel with time-tiered INR refunds (`refund` ledger row when > 0).
-- **Operator Command Desk:** Net ledger revenue (`charges - refunds`), status distribution, busiest corridor calculation, List/Map fleet view (visual placeholder map), searchable/filterable/paginated booking management, stale-hold cleanup (`>15m`), and combined two-operator timetables (`merge_sorted`).
-- **Conductor Mobile Console:** Touch-friendly boarding list advancing confirmed bookings through `boarded -> completed`.
-- **AI & Policy Assistant:** Free-text trip search (`POST /ai/search`) with Pydantic validation and cosine-similarity advisory ranking (`GET /advisories/search`).
-- **Theme, Language & Auth UI:** Pre-paint Light/Dark theme persistence, centralized English/Hindi switcher, and honest optional Firebase (Google/Apple/Phone OTP) provider status reporting.
+- **Smart Journey Intelligence & Comparison:** Scores upcoming trips across fare, duration, preferred departure window, seat preference match, and historical DB fulfillment rate (`POST /trips/recommend`), displaying clear explanations and a side-by-side comparison tray (metrics explicitly marked synthetic).
+- **Interactive Seat Comfort Map & Group Travel:** Renders deck-aware coach layouts (`GET /trips/{id}/seats` for Sleeper Lower/Upper and Seater 2+2), displays Window/Aisle/Extra-Legroom pricing, captures group passenger details (1–6 seats), and prevents double-booking via seat allocations + DB locking.
+- **Fare Transparency Engine:** Calculates itemized pre-booking quotes (`POST /bookings/quote`: base corridor fare, seat comfort premium, included 5% GST, platform fee, discount) with zero hidden fees.
+- **Trip Search & Seat Inventory:** Case-insensitive exact corridor filtering (`origin`, `destination`, `bus_type`), max fare filtering, pagination, client sorting, and live remaining-seat computation.
+- **Simulated Mock Payment Gateway & Ledger:** Multi-channel payment testing (`upi_mock`, `card_mock`, `wallet_mock`) supporting both simulated success and simulated failure states (`POST /payments/initiate`, `POST /payments/{id}/confirm`), duplicate payment prevention, and payment history (`GET /payments/history`).
+- **Digital Boarding Pass & Conductor Gate Verification:** Generates deterministic QR visuals + HMAC-SHA256 signed tokens (`GET /bookings/{id}/boarding-pass`) and blocks duplicate boarding scans on `POST /conductor/verify-pass`.
+- **Journey Disruption & Recovery System:** Publishes simulated disruption advisories (`delay`, `cancellation`, `boarding_change`, `route_diversion`), lets affected passengers claim 100% refunds or transfer free to alternative corridor trips (`POST /bookings/{id}/recover`).
+- **Operator Command Desk:** Net ledger revenue (`charges - refunds`), occupancy %, cancellation rate, live DB bar charts (`GET /operator/analytics`), trip scheduling (`POST /operator/trips`), disruption command center, List/Map fleet view (visual placeholder map), searchable/paginated booking management, stale-hold cleanup (`>15m`), and combined timetables (`merge_sorted`).
+- **Passenger Profile, Trust Profiles & Help Centre:** Saved travel preferences, password change (`PATCH /profile/password`), synthetic Operator Fleet profiles (`GET /operators`), FAQ search, and support tickets (`POST /tickets`).
+- **Smart Travel Companion & AI/Policy Search:** Personalized travel companion (`POST /companion/ask`), free-text trip search (`POST /ai/search`), and cosine-similarity advisory ranking (`GET /advisories/search`).
+- **Theme, Language & Auth UI:** Light/Dark theme persistence, centralized English/Hindi switcher, local development CORS (`localhost:5500` & `127.0.0.1:5500`), Pydantic validation error parsing, and optional Firebase provider status reporting.
 
 ---
 
@@ -64,12 +73,19 @@ The application separates presentation (`frontend/`), API routing (`backend/rout
 ---
 
 ## 9. Database Schema Overview
-Five relational tables defined in `backend/models.py`:
+Core five Part-A relational tables plus seven extended mobility tables defined in `backend/models.py`:
 1. `users`: `id` (PK), `email` (`String(255)`, unique, not null), `password_hash` (`String(255)`, not null), `full_name` (`String(100)`, not null), `role` (`String(20)`, default `'passenger'`, checked `passenger | operator | conductor`).
 2. `routes`: `id` (PK), `origin` (`String(50)`), `destination` (`String(50)`), `distance_km` (`Integer`).
 3. `trips`: `id` (PK), `route_id` (FK -> `routes.id`), `operator` (`String(50)`), `departure_at` (`String(19)`), `bus_type` (`String(20)`), `fare_inr` (`Integer`), `total_seats` (`Integer`).
 4. `bookings`: `id` (PK), `trip_id` (FK -> `trips.id`), `passenger_id` (FK -> `users.id`), `seats` (`Integer`), `amount_inr` (`Integer`), `status` (`String(20)`, default `'held'`), `created_at` (`String(19)`).
 5. `ledger`: `id` (PK), `booking_id` (FK -> `bookings.id`), `entry_type` (`String(10)`, `charge | refund`), `amount_inr` (`Integer`).
+6. `passenger_preferences`: `user_id` (PK/FK -> `users.id`), phone, seat/zone/berth/budget/window preferences, accessibility notes, emergency contact, saved routes JSON.
+7. `operator_profiles`: `id` (PK), `operator_name` (unique), `fleet_size`, `amenities_json`, `description`, `support_phone`, `is_synthetic_profile`.
+8. `seat_allocations`: `id` (PK), `trip_id` (FK), `booking_id` (FK), `seat_code`, `seat_type`, `deck`, `premium_inr`, `status` (prevents double-booking specific seats).
+9. `booking_metadata`: `booking_id` (PK/FK -> `bookings.id`), itemized fare columns (`base_fare_inr`, `seat_premium_inr`, `tax_inr`, `platform_fee_inr`, `discount_inr`), `boarding_point`, `dropping_point`, `passengers_json`, HMAC `boarding_token`, `payment_status`, `payment_reference`.
+10. `disruption_events`: `id` (PK), `trip_id` (FK), `event_type`, `severity`, `delay_minutes`, `title`, `description`, `new_boarding_point`, `status`, `is_simulated`, `created_at`.
+11. `payment_transactions`: `id` (PK), `booking_id` (FK), `passenger_id` (FK), `payment_method`, `amount_inr`, `status` (`initiated | succeeded | failed`), `reference_code`, `failure_reason`, `created_at`.
+12. `support_tickets`: `id` (PK), `user_id` (FK), `booking_id` (FK nullable), `category`, `subject`, `message`, `rating`, `status`, `created_at`.
 
 ---
 
@@ -92,15 +108,15 @@ SeatDesk/
 │   ├── requirements.txt
 │   ├── .python-version
 │   ├── .env.example
-│   ├── routers/            # auth.py, trips.py, bookings.py, operator.py, assistant.py
-│   ├── services/           # booking_service.py, trip_service.py, refund_service.py, notification_service.py
+│   ├── routers/            # auth.py, profile.py, trips.py, bookings.py, operator.py, assistant.py
+│   ├── services/           # booking_service.py, trip_service.py, refund_service.py, seat_service.py, boarding_service.py, payment_service.py, disruption_service.py, intelligence_service.py, notification_service.py
 │   ├── sql/reports.sql     # Analytical SQL queries R1-R5
 │   └── tests/              # Automated pytest suites
 ├── frontend/
 │   ├── index.html
 │   ├── vercel.json
 │   ├── css/                # style.css, components.css, dashboard.css, animations.css, responsive.css
-│   ├── js/                 # config.js, theme-init.js, theme.js, language.js, navigation.js, api.js, auth.js, dashboard.js, app.js
+│   ├── js/                 # config.js, theme-init.js, ui.js, api.js, theme.js, language.js, navigation.js, auth.js, seatmap.js, dashboard.js, app.js
 │   └── assets/icons/seatdesk-logo.svg
 ├── docs/
 │   ├── ARCHITECTURE.md
@@ -155,7 +171,7 @@ cd frontend
 py -m http.server 5500
 ```
 
-Verify `frontend/js/config.js` points to `http://127.0.0.1:8000`, then open `http://localhost:5500` in your browser (use `localhost`, not `127.0.0.1`, to match the default `CORS_ORIGINS=http://localhost:5500`).
+Verify `frontend/js/config.js` points to `http://127.0.0.1:8000`, then open either `http://localhost:5500` or `http://127.0.0.1:5500` in your browser (both origins are permitted by default development `CORS_ORIGINS`).
 
 ---
 
@@ -168,7 +184,7 @@ Copy `backend/.env.example` to `backend/.env` for local runs, or configure these
 | `DATABASE_URL` | `sqlite:///./seatdesk.db` | Yes | SQLite locally or Supabase PostgreSQL URI in production |
 | `JWT_SECRET` | `seatdesk-dev-only-jwt-secret-key-2026-32chars` | Yes | >=32 char HS256 signing key (must be replaced in production) |
 | `JWT_EXPIRE_MINUTES` | `60` | Yes | Real-UTC token expiry duration in minutes |
-| `CORS_ORIGINS` | `http://localhost:5500` | Yes | Comma-separated allowed origins (add your Vercel URL on Render) |
+| `CORS_ORIGINS` | `http://localhost:5500,http://127.0.0.1:5500,http://localhost:5501,http://127.0.0.1:5501` | Yes | Comma-separated allowed origins (add your Vercel URL on Render) |
 | `LLM_MODE` | `mock` | No | `mock` (offline deterministic parser) or `gemini` |
 | `GEMINI_API_KEY` | *(blank)* | No | Required only if `LLM_MODE=gemini` |
 | `GEMINI_MODEL` | `gemini-2.5-flash` | No | Gemini model ID when `LLM_MODE=gemini` |
@@ -223,24 +239,30 @@ Use **Authorize** in Swagger UI with `Bearer <access_token>` obtained from `POST
 | `POST /auth/register` | Anyone | `201` | `400`, `422` |
 | `POST /auth/login` | Anyone | `200` | `401`, `422` |
 | `GET /auth/me` | Any signed-in user | `200` | `401` |
+| `POST /auth/logout` | Anyone | `200` | — |
 | `GET /auth/providers` | Anyone | `200` | — |
 | `POST /auth/firebase` | Anyone (valid ID token) | `200` | `401`, `501` |
+| `GET /profile`, `PUT /profile`, `PATCH /profile/password` | Signed-in user | `200` | `400`, `401`, `422` |
+| `GET /tickets`, `POST /tickets` | Signed-in user | `200` / `201` | `401`, `403`, `404`, `422` |
 | `GET /trips` | Anyone | `200` | `422` |
-| `GET /trips/{trip_id}` | Anyone | `200` | `404`, `422` |
-| `GET /routes` | Anyone | `200` | — |
-| `GET /routes/{route_id}/timetable` | Anyone | `200` | `404`, `422` |
+| `POST /trips/recommend` | Anyone | `200` | `422` |
+| `GET /trips/{trip_id}`, `/details`, `/seats` | Anyone | `200` | `404`, `422` |
+| `GET /operators`, `GET /disruptions` | Anyone | `200` | — |
+| `GET /routes`, `GET /routes/{route_id}/timetable` | Anyone | `200` | `404`, `422` |
+| `POST /bookings/quote` | Anyone | `200` | `400`, `404`, `422` |
 | `POST /bookings` | `passenger` | `201` | `400`, `401`, `403`, `404`, `422` |
-| `GET /bookings` | `passenger` (own), `operator` (all) | `200` | `401`, `403`, `422` |
+| `GET /bookings`, `GET /bookings/enriched` | `passenger` (own), `operator` (all) | `200` | `401`, `403`, `422` |
 | `POST /bookings/{booking_id}/pay` | `passenger` (owner) | `200` | `400`, `401`, `403`, `404` |
+| `POST /payments/initiate`, `/{id}/confirm`, `GET /payments/history` | `passenger` | `200` / `201` | `400`, `401`, `403`, `404` |
+| `GET /bookings/{booking_id}/boarding-pass` | Owner, `operator`, `conductor` | `200` | `401`, `403`, `404` |
+| `POST /bookings/{booking_id}/recover` | `passenger` (owner) | `200` | `400`, `401`, `403`, `404`, `422` |
 | `PATCH /bookings/{booking_id}/status` | `operator`, `conductor` | `200` | `400`, `401`, `403`, `404`, `422` |
 | `POST /bookings/{booking_id}/cancel` | `passenger` (owner) | `200` | `400`, `401`, `403`, `404` |
-| `GET /conductor/manifest` | `operator`, `conductor` | `200` | `401`, `403` |
-| `GET /operator/summary` | `operator` | `200` | `401`, `403` |
-| `POST /operator/release-stale-holds` | `operator` | `200` | `401`, `403` |
-| `GET /operator/bookings-enriched` | `operator` | `200` | `401`, `403` |
-| `GET /operator/customers` | `operator` | `200` | `401`, `403` |
-| `POST /ai/search` | Anyone | `200` | `422`, `502` |
-| `GET /advisories/search` | Anyone | `200` | `422` |
+| `GET /conductor/manifest`, `POST /conductor/verify-pass` | `operator`, `conductor` | `200` | `400`, `401`, `403`, `404` |
+| `GET /operator/summary`, `/analytics`, `/bookings-enriched`, `/customers` | `operator` | `200` | `401`, `403` |
+| `POST /operator/release-stale-holds`, `POST /operator/trips` | `operator` | `200` / `201` | `401`, `403`, `404`, `422` |
+| `GET /operator/disruptions`, `POST /operator/disruptions`, `PATCH .../resolve` | `operator` | `200` / `201` | `401`, `403`, `404`, `422` |
+| `POST /companion/ask`, `POST /ai/search`, `GET /advisories/search` | Anyone | `200` | `422`, `502` |
 
 ---
 

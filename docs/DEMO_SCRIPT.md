@@ -35,23 +35,24 @@
 - **Narration:**
   > "Passengers can search upcoming buses using case-insensitive corridor and fare filters, switch between English and Hindi, and sign in with bcrypt-verified JWT authentication."
 
-### 1:15–2:00 — Seat Hold, Dummy Payment & Refund Rules
-- **Screen:** `#trip-list` and **My Bookings & Payments** panel.
+### 1:15–2:00 — Seat Comfort Map, Fare Transparency, Mock Payment & Boarding Pass
+- **Screen:** Smart Journey Intelligence card -> **Select Seats & Fare** modal, **Mock Payment Gateway** modal, and **My Journeys**.
 - **Actions:**
-  1. Click **Book 1 Seat** on the first `Pune to Goa` trip -> message displays `"Seat held: booking #<id>, INR 620"` and `seats left` drops immediately.
-  2. Scroll to **My Bookings & Payments**, click **Pay (Dummy)** -> status transitions `held` -> `confirmed`, adding a `charge` ledger row on the server.
-  3. Click **Cancel** on a booking -> show exact time-tiered INR refund returned by the server (`90%` >= 24h, `50%` 12–24h, `0%` < 12h relative to `DESK_NOW`).
+  1. Show Smart Journey Intelligence scores, clear recommendation explanations, and **+ Compare** side-by-side tray.
+  2. Click **Select Seats & Fare** on a Pune -> Goa trip -> pick Lower/Upper deck seats -> inspect live **Fare Transparency** breakdown (base fare, seat selection fee, 5% GST, platform fee) and group passenger inputs.
+  3. Click **Hold Selected Seats & Proceed to Pay** -> test **Simulate Failure** once (booking stays Held safely), then click **Pay Now (Mock Success)** -> booking transitions to `confirmed` and writes a `charge` ledger row.
+  4. Click **Boarding Pass** -> present deterministic SVG QR + HMAC token (`SD-...`) and copy the token for Conductor Gate scanning.
 - **Narration:**
-  > "Prices are never accepted from the browser—the FastAPI backend calculates totals, holds seats under PostgreSQL row-level locks (`FOR UPDATE`), records charges and refunds in an immutable `ledger` table, and writes async booking notifications after returning the response."
+  > "SeatDesk prevents double-booking at both the seat-code allocation and PostgreSQL `FOR UPDATE` levels, decomposes fares transparently prior to checkout, and issues HMAC-signed digital boarding tokens validated by the conductor."
 
-### 2:00–2:45 — Operator Dashboard & Conductor Workflow
-- **Screen:** Role Switcher -> **Operator Desk**, then **Conductor**.
+### 2:00–2:45 — Conductor Verification, Operator Analytics & Disruption Recovery
+- **Screen:** Role Switcher -> **Conductor**, then **Operator Desk**.
 - **Actions:**
-  1. Sign in as `ops.manager@seatdesk.test` / `SeatDesk@2026` and click **Operator Desk**.
-  2. Point out the 3 KPI cards (Net Revenue, Booking Counts, Successful Departures), Bus Management **List / Map** toggle (explicitly labeled placeholder map), **Combined Operator Timetable** (`merge_sorted`), and **Release Stale Holds (>15m)** button.
-  3. Sign in as `conductor.one@seatdesk.test` / `SeatDesk@2026` and click **Conductor** -> click **Mark Boarded** / **Mark Completed** on a confirmed passenger card.
+  1. Sign in as `conductor.one@seatdesk.test` / `SeatDesk@2026` -> paste the copied `SD-...` boarding token into **Verify & Board** -> observe verification success, then submit the same token again to show **Duplicate scan blocked**.
+  2. Sign in as `ops.manager@seatdesk.test` / `SeatDesk@2026` and click **Operator Desk**.
+  3. Show live DB KPI cards, **Corridor & Coach Revenue Bar Charts**, **Schedule New Trip**, **Simulated Disruption Command Center** (`Publish Advisory` / `Resolve`), **List / Map** toggle, **Combined Operator Timetable** (`merge_sorted`), and **Release Stale Holds (>15m)**.
 - **Narration:**
-  > "Role permissions are enforced strictly on the server via FastAPI `Depends` checks. Operators monitor net ledger revenue, release stale holds older than 15 minutes, and compare merged operator timetables, while Conductors get a touch-first mobile console limited strictly to `confirmed -> boarded -> completed` transitions."
+  > "Conductors get a touch-first mobile boarding gate with one-time HMAC token verification, while Operations Managers monitor live corridor charts, manage simulated disruption advisories (unlocking 100% refunds or free alternative-trip rebooking for affected passengers), and release stale unpaid holds."
 
 ### 2:45–3:30 — AI Trip Search & Policy Advisory Search
 - **Screen:** **AI Trip & Policy Assistant** panel on Passenger View.
