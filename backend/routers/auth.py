@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from db import get_db
-from models import User
+from models import PassengerPreference, User
 from schemas import (
     AuthProvidersOut,
     FirebaseAuthRequest,
@@ -48,6 +48,10 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
 
+    if payload.phone and payload.phone.strip():
+        db.add(PassengerPreference(user_id=user.id, phone=payload.phone.strip()))
+        db.commit()
+
     token = create_access_token(user.id, user.role)
     return TokenResponse(access_token=token, token_type="bearer")
 
@@ -73,6 +77,15 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
 def read_me(current_user: User = Depends(get_current_user)):
     """Return the authenticated user's profile without password_hash."""
     return current_user
+
+
+@router.post("/logout")
+def logout():
+    """Stateless JWT logout confirmation endpoint."""
+    return {
+        "status": "logged_out",
+        "message": "Signed out cleanly.",
+    }
 
 
 @router.get("/providers", response_model=AuthProvidersOut)

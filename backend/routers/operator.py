@@ -1,13 +1,20 @@
 """Operator desk summary, stale hold release, and management views."""
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from db import get_db
 from models import Booking, Route, Trip, User
-from schemas import OperatorSummaryOut, ReleaseStaleHoldsOut
+from schemas import (
+    DisruptionCreate,
+    DisruptionOut,
+    OperatorSummaryOut,
+    ReleaseStaleHoldsOut,
+    TripCreateRequest,
+    TripOut,
+)
 from security import require_roles
-from services import booking_service
+from services import booking_service, disruption_service, intelligence_service
 
 router = APIRouter(prefix="/operator", tags=["operator"])
 
@@ -96,3 +103,51 @@ def operator_customers(
             for uid, full_name, email, cnt, spent in rows
         ]
     }
+
+
+@router.get("/analytics")
+def operator_analytics(
+    _current_user: User = Depends(require_roles("operator")),
+    db: Session = Depends(get_db),
+):
+    """Return real database occupancy, cancellation rate, route, and bus-type breakdowns."""
+    return intelligence_service.get_operator_analytics(db)
+
+
+@router.post("/trips", response_model=TripOut, status_code=status.HTTP_201_CREATED)
+def operator_create_trip(
+    payload: TripCreateRequest,
+    _current_user: User = Depends(require_roles("operator")),
+    db: Session = Depends(get_db),
+):
+    """Schedule a new trip on an existing corridor."""
+    return intelligence_service.create_operator_trip(db, payload)
+
+
+@router.get("/disruptions", response_model=list[DisruptionOut])
+def operator_list_disruptions(
+    _current_user: User = Depends(require_roles("operator")),
+    db: Session = Depends(get_db),
+):
+    """List all active and resolved disruption advisories for the operator desk."""
+    return disruption_service.list_disruptions(db, include_resolved=True)
+
+
+@router.post("/disruptions", response_model=DisruptionOut, status_code=status.HTTP_201_CREATED)
+def operator_create_disruption(
+    payload: DisruptionCreate,
+    _current_user: User = Depends(require_roles("operator")),
+    db: Session = Depends(get_db),
+):
+    """Publish a simulated disruption advisory for a scheduled trip."""
+    return disruption_service.create_disruption(db, payload)
+
+
+@router.patch("/disruptions/{disruption_id}/resolve", response_model=DisruptionOut)
+def operator_resolve_disruption(
+    disruption_id: int,
+    _current_user: User = Depends(require_roles("operator")),
+    db: Session = Depends(get_db),
+):
+    """Resolve an active simulated disruption advisory."""
+    return disruption_service.resolve_disruption(db, disruption_id)

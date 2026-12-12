@@ -6,8 +6,16 @@ from advisories import ADVISORIES
 from db import get_db
 from llm_client import LLMExtractionError, cosine_similarity, extract_trip_query
 from mock_llm import mock_embed
-from schemas import AdvisoryResult, AISearchRequest, AISearchResponse
-from services import trip_service
+from models import User
+from schemas import (
+    AdvisoryResult,
+    AISearchRequest,
+    AISearchResponse,
+    CompanionAskRequest,
+    CompanionAskResponse,
+)
+from security import get_optional_current_user
+from services import intelligence_service, trip_service
 
 router = APIRouter(tags=["assistant"])
 
@@ -61,3 +69,13 @@ def search_advisories(
 
     scored.sort(key=lambda item: (-item["score"], item["id"]))
     return scored[:top_k]
+
+
+@router.post("/companion/ask", response_model=CompanionAskResponse)
+def companion_ask(
+    payload: CompanionAskRequest,
+    current_user: User | None = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+):
+    """Answer passenger travel questions using advisories, trip matching, and user bookings."""
+    return intelligence_service.ask_travel_companion(db, payload.question, current_user)

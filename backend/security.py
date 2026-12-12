@@ -91,6 +91,20 @@ def get_current_user(
     return user
 
 
+def get_optional_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """Resolve authenticated user if a valid Bearer token is sent, otherwise return None."""
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        return None
+    try:
+        user_id, _ = decode_access_token(credentials.credentials)
+    except HTTPException:
+        return None
+    return db.get(User, user_id)
+
+
 def require_roles(*allowed_roles: str) -> Callable[[User], User]:
     """Build a FastAPI dependency enforcing server-side role authorization."""
 

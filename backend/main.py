@@ -9,7 +9,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 import config
-from routers import assistant, auth, bookings, operator, trips
+from db import init_schema
+from routers import assistant, auth, bookings, operator, profile, trips
 
 logging.basicConfig(
     level=logging.INFO,
@@ -20,8 +21,12 @@ logger = logging.getLogger("seatdesk.api")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Validate production security settings on startup without mutating database state."""
+    """Validate production security settings on startup without dropping database state."""
     config.validate_production_config()
+    try:
+        init_schema()
+    except SQLAlchemyError as exc:
+        logger.warning("Startup schema check skipped: %s", type(exc).__name__)
     yield
 
 
@@ -76,6 +81,7 @@ def health():
 
 
 app.include_router(auth.router)
+app.include_router(profile.router)
 app.include_router(trips.router)
 app.include_router(bookings.router)
 app.include_router(operator.router)

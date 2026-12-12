@@ -7,6 +7,9 @@ BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
 DEV_JWT_SECRET_PLACEHOLDER = "seatdesk-dev-only-jwt-secret-key-2026-32chars"
+DEFAULT_DEV_CORS_ORIGINS = (
+    "http://localhost:5500,http://127.0.0.1:5500,http://localhost:5501,http://127.0.0.1:5501"
+)
 
 DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./seatdesk.db")
 ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development").strip().lower() or "development"
@@ -52,8 +55,8 @@ def get_jwt_secret() -> str:
 
 
 def parse_cors_origins(raw_origins: str | None = None) -> list[str]:
-    """Parse comma-separated CORS origins, defaulting safely to local dev origin."""
-    raw = os.getenv("CORS_ORIGINS", "http://localhost:5500") if raw_origins is None else raw_origins
+    """Parse comma-separated CORS origins, defaulting safely to local dev origins."""
+    raw = os.getenv("CORS_ORIGINS", DEFAULT_DEV_CORS_ORIGINS) if raw_origins is None else raw_origins
     origins = [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]
     if "*" in origins:
         raise ValueError("Wildcard '*' is not allowed in CORS_ORIGINS; specify explicit origins.")

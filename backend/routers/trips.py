@@ -3,8 +3,19 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from db import get_db
-from schemas import RouteOut, TimetableItem, TripOut, TripPage
-from services import trip_service
+from models import Trip
+from schemas import (
+    DisruptionOut,
+    RecommendationRequest,
+    RecommendedTripOut,
+    RouteOut,
+    TimetableItem,
+    TripDetailsOut,
+    TripOut,
+    TripPage,
+    TripSeatMapOut,
+)
+from services import disruption_service, intelligence_service, seat_service, trip_service
 
 router = APIRouter(tags=["trips"])
 
@@ -31,6 +42,12 @@ def list_trips(
     )
 
 
+@router.post("/trips/recommend", response_model=list[RecommendedTripOut])
+def recommend_trips(payload: RecommendationRequest, db: Session = Depends(get_db)):
+    """Return scored and explained trip recommendations using Smart Journey Intelligence."""
+    return intelligence_service.recommend_journeys(db, payload)
+
+
 @router.get("/trips/{trip_id}", response_model=TripOut)
 def get_trip(trip_id: int, db: Session = Depends(get_db)):
     """Retrieve a single trip by id (including already-departed trips)."""
@@ -38,6 +55,39 @@ def get_trip(trip_id: int, db: Session = Depends(get_db)):
     if trip is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
     return trip
+
+
+@router.get("/trips/{trip_id}/details", response_model=TripDetailsOut)
+def get_trip_details(trip_id: int, db: Session = Depends(get_db)):
+    """Retrieve rich bus details, boarding/dropping points, amenities, and active disruptions."""
+    details = intelligence_service.get_trip_details(db, trip_id)
+    if details is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
+    return details
+
+
+@router.get("/trips/{trip_id}/seats", response_model=TripSeatMapOut)
+def get_trip_seats(trip_id: int, db: Session = Depends(get_db)):
+    """Retrieve interactive bus seat map, deck layout, and seat-level availability."""
+    trip = db.get(Trip, trip_id)
+    if trip is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trip not found")
+    return seat_service.get_trip_seat_map(db, trip)
+
+
+@router.get("/operators")
+def list_operators(db: Session = Depends(get_db)):
+    """Return operator fleet and fulfillment profiles (explicitly marked synthetic)."""
+    return {"items": intelligence_service.list_operator_profiles(db)}
+
+
+@router.get("/disruptions", response_model=list[DisruptionOut])
+def list_public_disruptions(
+    include_resolved: bool = False,
+    db: Session = Depends(get_db),
+):
+    """List active (or all) simulated journey disruption advisories."""
+    return disruption_service.list_disruptions(db, include_resolved=include_resolved)
 
 
 @router.get("/routes", response_model=list[RouteOut])
