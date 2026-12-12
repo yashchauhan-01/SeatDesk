@@ -29,12 +29,13 @@
     });
   }
 
-  function buildTripsUrl(origin, destination, maxFare, busType) {
+  function buildTripsUrl(origin, destination, maxFare, busType, page) {
     const url = new URL(API_BASE + "/trips");
     if (origin) url.searchParams.set("origin", origin);
     if (destination) url.searchParams.set("destination", destination);
     if (maxFare) url.searchParams.set("max_fare", maxFare);
     if (busType) url.searchParams.set("bus_type", busType);
+    if (page && Number(page) > 1) url.searchParams.set("page", String(page));
     return url.toString();
   }
 

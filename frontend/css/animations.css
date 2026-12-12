@@ -1,6 +1,6 @@
-/* Subtle Animations, Skeletons, and Reduced-Motion Support */
+/* Motion System: Restrained 150-280ms Transitions, IntersectionObserver Reveals, Reduced Motion */
 
-@keyframes fadeSlideUp {
+@keyframes pageFadeUp {
   from {
     opacity: 0;
     transform: translateY(8px);
@@ -11,21 +11,99 @@
   }
 }
 
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+@keyframes modalScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
-.reveal-section {
-  animation: fadeSlideUp 0.28s ease both;
+@keyframes dropdownSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.skeleton-card {
-  height: 170px;
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes seatSelectPulse {
+  0% { transform: scale(0.96); }
+  60% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@keyframes skeletonSweep {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.view-enter {
+  animation: pageFadeUp var(--dur-base) var(--ease-out) both;
+}
+
+.modal-backdrop:not(.hidden) .modal-panel {
+  animation: modalScaleIn var(--dur-base) var(--ease-out) both;
+}
+
+.dropdown-menu:not(.hidden) {
+  animation: dropdownSlideIn var(--dur-fast) var(--ease-out) both;
+}
+
+.mobile-drawer:not(.hidden) {
+  animation: dropdownSlideIn var(--dur-base) var(--ease-out) both;
+}
+
+.toast {
+  animation: toastSlideIn var(--dur-base) var(--ease-out) both;
+}
+
+.seat-cell.is-selected {
+  animation: seatSelectPulse 200ms var(--ease-out);
+}
+
+/* Scroll Reveal via IntersectionObserver */
+.reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Skeleton Loader */
+.skeleton-row {
+  height: 92px;
   border-radius: var(--radius-md);
-  background: linear-gradient(90deg, var(--bg-subtle) 25%, var(--border-color) 50%, var(--bg-subtle) 75%);
+  border: 1px solid var(--color-border);
+  background: linear-gradient(
+    90deg,
+    var(--color-surface) 25%,
+    var(--color-surface-alt) 50%,
+    var(--color-surface) 75%
+  );
   background-size: 200% 100%;
-  animation: shimmer 1.25s infinite linear;
+  animation: skeletonSweep 1.3s infinite linear;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -38,5 +116,9 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
   }
 }

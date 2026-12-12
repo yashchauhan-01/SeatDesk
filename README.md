@@ -115,7 +115,7 @@ SeatDesk/
 ├── frontend/
 │   ├── index.html
 │   ├── vercel.json
-│   ├── css/                # style.css, components.css, dashboard.css, animations.css, responsive.css
+│   ├── css/                # variables.css, reset.css, themes.css, layout.css, components.css, animations.css, responsive.css
 │   ├── js/                 # config.js, theme-init.js, ui.js, api.js, theme.js, language.js, navigation.js, auth.js, seatmap.js, dashboard.js, app.js
 │   └── assets/icons/seatdesk-logo.svg
 ├── docs/

@@ -1,4 +1,4 @@
-/* SeatDesk Theme Controller (Light / Dark) with persistent localStorage */
+/* Multi-Trigger Light / Dark Theme Switcher with localStorage Persistence */
 (function (window) {
   const THEME_KEY = "seatdesk_theme";
 
@@ -11,13 +11,17 @@
     document.documentElement.setAttribute("data-theme", valid);
     try {
       localStorage.setItem(THEME_KEY, valid);
-    } catch (_err) {
-      // Ignore storage failures in restricted contexts.
-    }
-    const btn = document.getElementById("theme-toggle");
-    if (btn) {
-      btn.setAttribute("aria-pressed", valid === "dark" ? "true" : "false");
-      btn.textContent = valid === "dark" ? "Light Mode" : "Dark Mode";
+    } catch (_err) {}
+
+    const btns = document.querySelectorAll("#theme-toggle, [data-theme-toggle]");
+    for (let i = 0; i < btns.length; i += 1) {
+      btns[i].setAttribute("aria-pressed", valid === "dark" ? "true" : "false");
+      if (btns[i].getAttribute("data-theme-label") !== "icon") {
+        btns[i].textContent = valid === "dark" ? "Light Mode" : "Dark Mode";
+      } else {
+        btns[i].textContent = valid === "dark" ? "Light" : "Dark";
+        btns[i].title = valid === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode";
+      }
     }
   }
 
@@ -29,9 +33,10 @@
       saved = "light";
     }
     applyTheme(saved);
-    const btn = document.getElementById("theme-toggle");
-    if (btn) {
-      btn.addEventListener("click", function () {
+
+    const btns = document.querySelectorAll("#theme-toggle, [data-theme-toggle]");
+    for (let i = 0; i < btns.length; i += 1) {
+      btns[i].addEventListener("click", function () {
         applyTheme(getCurrentTheme() === "dark" ? "light" : "dark");
       });
     }

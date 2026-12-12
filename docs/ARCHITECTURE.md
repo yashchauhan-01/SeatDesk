@@ -46,7 +46,7 @@ SeatDesk/
 ├── frontend/
 │   ├── index.html               # Multi-role SPA markup (Passenger, Operator, Conductor)
 │   ├── vercel.json              # Vercel static deployment headers
-│   ├── css/                     # Modular CSS (style, components, dashboard, animations, responsive)
+│   ├── css/                     # Modular CSS (variables, reset, themes, layout, components, animations, responsive)
 │   ├── js/                      # config.js, theme-init.js, ui.js, api.js, theme.js, language.js, navigation.js, auth.js, seatmap.js, dashboard.js, app.js
 │   └── assets/icons/            # SVG logo mark
 ├── docs/
